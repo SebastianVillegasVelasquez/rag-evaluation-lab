@@ -4,8 +4,8 @@ Answers questions about technical documents, and **measures how well it does it*
 
 It compares eight ways of cutting the documents with the same questions.
 
-> **Work in progress.** The search and its measurement work from the command line.
-> Generated answers, the laboratory and the web interface come next: see
+> **Work in progress.** The search, its measurement and the API that answers work.
+> The laboratory and the web interface come next: see
 > [the specification](docs/spec.md).
 
 ## How it works
@@ -16,6 +16,8 @@ It compares eight ways of cutting the documents with the same questions.
 3. **Search.** A question finds the 5 closest chunks.
 4. **Rerank.** A second local model reads the question with each of them, and keeps
    the best 3.
+5. **Answer.** A language model hosted by Groq answers using only those 3 chunks. The
+   answer is sent as it is written.
 
 The documents are 24 pages of the PostgreSQL 19 manual.
 
@@ -61,6 +63,26 @@ uv run rag evaluate
 These commands use the production configuration. To use another one:
 `uv run rag --configuration simple-512-50 ingest`.
 
+### The API
+
+It needs a key of [Groq](https://console.groq.com). Copy `.env.example` to `.env`, fill
+it in, and run:
+
+```sh
+cd api
+uv run uvicorn --factory rag_system.api:create_app
+```
+
+It takes about a minute to load the models. Then:
+
+```sh
+curl -N http://localhost:8000/api/v1/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Can a hash index speed up a range query?"}'
+```
+
+The documentation of the API is at <http://localhost:8000/api/v1/docs>.
+
 ### Tests
 
 ```sh
@@ -80,9 +102,14 @@ document and a question go through it:
 | `documents.py` | Reads the documents |
 | `chunking.py` | Defines the eight configurations |
 | `models.py` | Loads the embedding model and the reranker |
+| `database.py` | Creates the tables |
 | `repository.py` | Stores and searches the chunks |
 | `ingestion.py` | Indexes only what is new or modified |
 | `retrieval.py` | Searches and reranks |
+| `prompt.py` | Defines the instructions for the language model |
+| `answering.py` | Generates the answer |
+| `query_log.py` | Stores how every query went |
+| `api.py` | The HTTP API |
 | `golden_set.py` | Reads the questions and locates their evidence |
 | `metrics.py` | Computes hit@k and MRR |
 | `evaluation.py` | Runs every question through the search and the reranker |
@@ -93,6 +120,8 @@ document and a question go through it:
 - **The evidence is a position in the document, not a chunk.** Every configuration
   makes different chunks, and this allows comparing them with the same questions.
 - **Every configuration has its own table**, so they can be used side by side.
+- **The questions are not stored.** Only the date, the latency, the number of chunks
+  and whether the query was answered, failed or was cancelled by the visitor.
 - **Local models.** Embedding and reranking are free and do not depend on a service.
 
 ## Documents

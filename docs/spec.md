@@ -15,7 +15,7 @@ answers.**
 
 ### Goals
 
-- Answer questions using only the indexed documents, and show the passages used.
+- Answer questions using only the indexed documents.
 - Compare chunking configurations with the same questions and the same metrics.
 - Operate the index: ingest, review a document before indexing it, detect drift.
 - Keep the history, so an improvement or a regression is visible.
@@ -169,7 +169,7 @@ section.
 | Page | Content | Access |
 |---|---|---|
 | Landing | What it is, an interactive view of chunking, the path of a question, results, engineering decisions, architecture | Public |
-| Ask | Question, streamed answer, chunks used with document and score | Public |
+| Ask | Question and streamed answer | Public |
 | Lab | Configurations against thresholds, trend, worst answers first | Public to read |
 | Ingest | Jobs, progress, errors per document, single document | Operator |
 | Overview | Queries, latency, last evaluation, index health | Operator |
@@ -202,7 +202,7 @@ rag-system/
 | Database | PostgreSQL with pgvector, SQLAlchemy | Chunks, vectors and jobs in one place |
 | Embeddings | `multilingual-e5-small`, run locally | Free and repeatable |
 | Reranker | `bge-reranker-v2-m3`, run locally | Free and repeatable |
-| Answer and judge | A hosted model, behind an interface | Can be replaced |
+| Answer and judge | A model hosted by Groq | No GPU needed |
 | Web | React, TypeScript, Vite | Static files, easy to publish |
 
 - The API publishes an OpenAPI contract and the web generates its types from it. A
@@ -230,7 +230,7 @@ Each step ends with something that works and can be shown.
 
 1. **Retrieval:** corpus, ingestion of one configuration, search and reranking from
    the command line. Done when Hit@k and MRR are printed for the golden set.
-2. **Ask:** API and page with streamed answer and visible chunks.
+2. **Ask:** API and page with streamed answer.
 3. **Lab:** all the configurations, answer metrics, verdict and history.
 4. **Operation:** jobs, single document, index health and overview.
 5. **Presentation:** landing with real results, README, decisions and video.
@@ -241,4 +241,4 @@ are not adjusted to the questions.
 ## 11. Open decisions
 
 - Final name and licence of the repository.
-- Hosted model to answer, and a different one to judge if the quota allows it.
+- Which model of Groq answers and judges.
