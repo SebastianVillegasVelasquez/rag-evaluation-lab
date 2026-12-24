@@ -31,6 +31,8 @@ interface.
 
 - **No invented figures.** A metric without data says so. Sample data is labelled.
 - **Failures are shown.** A configuration that does not pass is a result too.
+- **Readable code first.** Short modules, clear names, and no abstraction without a
+  second use.
 - **The text of the questions asked by visitors is not stored**, only how each
   query went.
 
@@ -57,11 +59,9 @@ It suits the project because the answers are precise and can be verified.
 4. **Answer** with a language model that receives only those chunks. The answer
    is streamed.
 
-Initial values: 20 candidates, 3 chunks after reranking. Both are configurable.
-
-When no chunk is relevant enough, the model is told that there is no context and
-must say that the documents do not cover the question. This requires a minimum
-reranker score. It is chosen by measuring, not guessed.
+Values: 5 candidates, 3 chunks after reranking. A minimum reranker score can be
+set, and there is none by default. When no chunk is left, the model is told that
+there is no context and must say that the documents do not cover the question.
 
 For each query the system records date, latency, number of chunks and outcome:
 answered, failed or cancelled by the visitor.
@@ -71,18 +71,18 @@ answered, failed or cancelled by the visitor.
 A configuration is a strategy with a size and an overlap, in characters. Each one
 has its own set of chunks, so they can be compared side by side.
 
-| Strategy | What it does | Sizes |
-|---|---|---|
-| Fixed size | Cuts every N characters | 256, 512, 1024 |
-| Sentence | Groups whole sentences up to N | 256, 512, 1024 |
-| Recursive | Prefers paragraphs, then sentences, then words | 256, 512 |
+| Strategy | What it does | Size | Overlap |
+|---|---|---|---|
+| Simple | Groups paragraphs. A long one is not cut | 512 | 30, 50, 70 |
+| Sentence | Prefers paragraphs, then lines, then sentences | 512 | 30, 50, 70 |
+| Recursive | Prefers paragraphs, then lines, then words | 256 | 20 |
+| Recursive | The same, with the defaults of the library | 4000 | 200 |
 
-The overlap is always about 10 % of the size. Between two runs of one strategy
-only the size changes, so a difference can be explained.
+They are the splitters of LangChain. In the first two only the overlap changes, so
+a difference can be explained.
 
-One configuration is marked as production and answers the visitors. The starting
-one is recursive with 512. It changes in the code, and the change is justified
-with an evaluation.
+Recursive with 256 is the production configuration, the one that answers the
+visitors. It changes in the code.
 
 ## 5. Measuring quality
 
@@ -99,16 +99,13 @@ what makes the comparison fair: chunks change with every configuration, but the
 evidence stays in the same place. A quote that is missing, or that appears more
 than once in its document, is an error when the set is built.
 
-The set includes questions that need two passages, and some that the documents do
-not answer. The unanswerable ones have no evidence. They are reported apart, as
-the share of times the system correctly declines, and do not enter the averages.
-
 ### Retrieval metrics
 
 Fast and free, because no language model takes part. A chunk is relevant when it
 covers at least half of the evidence.
 
-- **Hit@k:** share of questions with a relevant chunk among the first k.
+- **Hit@1 and Hit@k:** share of questions with a relevant chunk in the first place,
+  and among all those returned: 5 after the search, 3 after reranking.
 - **MRR:** how high the first relevant chunk appears, on average.
 
 Both are measured before and after reranking, to show what the reranker adds.
@@ -201,8 +198,10 @@ rag-system/
 | Part | Proposal | Reason |
 |---|---|---|
 | API | Python, FastAPI | The evaluation and model libraries are in Python |
-| Database | PostgreSQL with pgvector | Documents, vectors and jobs in one place |
-| Embeddings and reranker | Small open models, run locally | Free and repeatable |
+| Chunking | LangChain text splitters | Known strategies, with the position of each chunk |
+| Database | PostgreSQL with pgvector, SQLAlchemy | Chunks, vectors and jobs in one place |
+| Embeddings | `multilingual-e5-small`, run locally | Free and repeatable |
+| Reranker | `bge-reranker-v2-m3`, run locally | Free and repeatable |
 | Answer and judge | A hosted model, behind an interface | Can be replaced |
 | Web | React, TypeScript, Vite | Static files, easy to publish |
 
