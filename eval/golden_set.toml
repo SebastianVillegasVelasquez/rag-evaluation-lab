@@ -1,0 +1,272 @@
+# Questions with a known answer, written before tuning anything.
+#
+# 'evidence' is an exact quote that appears once in its document. It is enough to
+# answer, so a chunk that contains it is relevant. The questions avoid the wording
+# of the manual on purpose: people do not search with the words of the answer.
+# A question without evidence is one that the documents do not answer.
+
+[[questions]]
+id = "gin-array-contains"
+question = "Which index should I use to find rows whose array column contains a given element?"
+reference = "A GIN index. It is an inverted index with a separate entry for each component value, so it efficiently finds the rows that contain a specific one."
+evidence = [
+  { document = "indexes-types.md", quote = "GIN indexes are “inverted indexes” which are appropriate for data values that contain multiple component values, such as arrays." },
+]
+
+[[questions]]
+id = "hash-index-range"
+question = "Can a hash index speed up a query with a greater-than condition?"
+reference = "No. A hash index stores a hash code of the value, so it only handles equality comparisons."
+evidence = [
+  { document = "indexes-types.md", quote = "Hence, such indexes can only handle simple equality comparisons." },
+]
+
+[[questions]]
+id = "brin-append-only"
+question = "What index suits a huge log table where rows are inserted in date order?"
+reference = "BRIN. It stores summaries of the values in consecutive block ranges, so it works best when the values are correlated with the physical order of the rows."
+evidence = [
+  { document = "indexes-types.md", quote = "store summaries about the values stored in consecutive physical block ranges of a table." },
+]
+
+[[questions]]
+id = "multicolumn-order"
+question = "Does the order of the columns matter in a B-tree index on several columns?"
+reference = "Yes. The index is most efficient when the query constrains the leading (leftmost) columns."
+evidence = [
+  { document = "indexes-multicolumn.md", quote = "the index is most efficient when there are constraints on the leading (leftmost) columns." },
+]
+
+[[questions]]
+id = "multicolumn-limit"
+question = "What is the maximum number of columns in an index?"
+reference = "32, including the INCLUDE columns, unless the limit is changed when building PostgreSQL."
+evidence = [
+  { document = "indexes-multicolumn.md", quote = "Indexes can have up to 32 columns, including `INCLUDE` columns." },
+]
+
+[[questions]]
+id = "bitmap-loses-order"
+question = "Why do I need an extra sort when PostgreSQL combines two indexes?"
+reference = "Because the indexes are combined with a bitmap and the rows are visited in physical order, so the order of the original indexes is lost."
+evidence = [
+  { document = "indexes-bitmap-scans.md", quote = "The table rows are visited in physical order, because that is how the bitmap is laid out;" },
+]
+
+[[questions]]
+id = "unique-several-nulls"
+question = "Can a column with a unique index hold NULL more than once, and how do I prevent it?"
+reference = "Yes, nulls are not considered equal by default. Declare the index with NULLS NOT DISTINCT to prevent it."
+evidence = [
+  { document = "indexes-unique.md", quote = "By default, null values in a unique column are not considered equal, allowing multiple nulls in the column." },
+]
+
+[[questions]]
+id = "expression-index-cost"
+question = "What is the downside of indexing lower(email) instead of the column itself?"
+reference = "An index on an expression is relatively expensive to maintain, because the expression is computed for each inserted row and each non-HOT update."
+evidence = [
+  { document = "indexes-expressional.md", quote = "Index expressions are relatively expensive to maintain," },
+]
+
+[[questions]]
+id = "partial-index-unused"
+question = "My partial index is ignored by the planner. What must be true for it to be used?"
+reference = "The system must be able to recognize that the WHERE condition of the query mathematically implies the predicate of the index."
+evidence = [
+  { document = "indexes-partial.md", quote = "a partial index can be used in a query only if the system can recognize that the `WHERE` condition of the query mathematically implies the predicate of the index." },
+]
+
+[[questions]]
+id = "covering-index-payload"
+question = "How do I add a column to an index only to avoid reading the table, without making it searchable?"
+reference = "With the INCLUDE clause, which adds columns that are only payload and not part of the search key. This makes a covering index."
+evidence = [
+  { document = "indexes-index-only-scans.md", quote = "This is done by adding an `INCLUDE` clause listing the extra columns." },
+]
+
+[[questions]]
+id = "index-only-visibility"
+question = "How does an index-only scan know that a row is visible without reading the table?"
+reference = "It checks the visibility map, which has a bit for each heap page that says whether all its rows are visible to every transaction."
+evidence = [
+  { document = "indexes-index-only-scans.md", quote = "checks the visibility map bit for the corresponding heap page." },
+]
+
+[[questions]]
+id = "explain-analyze-delete"
+question = "Is it safe to run EXPLAIN ANALYZE on a DELETE in production?"
+reference = "No, the statement is really executed and its side effects happen. To avoid them, run it inside a transaction and roll it back."
+evidence = [
+  { document = "using-explain.md", quote = "because `EXPLAIN ANALYZE` actually runs the query, any side-effects will happen as usual," },
+]
+
+[[questions]]
+id = "explain-cost-unit"
+question = "Are the costs shown by EXPLAIN milliseconds?"
+reference = "No. They are arbitrary units set by the cost parameters of the planner, traditionally based on disk page fetches."
+evidence = [
+  { document = "using-explain.md", quote = "The costs are measured in arbitrary units determined by the planner's cost parameters" },
+]
+
+[[questions]]
+id = "statistics-target"
+question = "How many most common values does ANALYZE keep for each column unless I change it?"
+reference = "Up to 100 entries. The limit is set with default_statistics_target or per column with ALTER TABLE SET STATISTICS."
+evidence = [
+  { document = "planner-stats.md", quote = "The default limit is presently 100 entries." },
+]
+
+[[questions]]
+id = "vacuum-full-lock"
+question = "Can users keep reading a table while VACUUM FULL is running on it?"
+reference = "No. VACUUM FULL needs an ACCESS EXCLUSIVE lock, so it cannot run in parallel with other use of the table. The standard VACUUM can."
+evidence = [
+  { document = "routine-vacuuming.md", quote = "`VACUUM FULL` requires an `ACCESS EXCLUSIVE` lock on the table it is working on," },
+]
+
+[[questions]]
+id = "wraparound"
+question = "What happens if a database runs for billions of transactions without vacuuming?"
+reference = "Transaction IDs are 32 bits and wrap around, so past transactions appear to be in the future and their rows become invisible: catastrophic data loss."
+evidence = [
+  { document = "routine-vacuuming.md", quote = "the XID counter wraps around to zero, and all of a sudden transactions that were in the past appear to be in the future" },
+]
+
+[[questions]]
+id = "autovacuum-trigger"
+question = "How does PostgreSQL decide that a table has enough dead rows to be vacuumed automatically?"
+reference = "When the rows obsoleted since the last VACUUM exceed the vacuum threshold: the minimum of the max threshold and the base threshold plus the scale factor times the number of tuples."
+evidence = [
+  { document = "routine-vacuuming.md", quote = "vacuum threshold = Minimum(vacuum max threshold, vacuum base threshold + vacuum scale factor * number of tuples)" },
+]
+
+[[questions]]
+id = "autovacuum-frequency"
+question = "Which setting controls how often each database is checked by the automatic cleaning process?"
+reference = "autovacuum_naptime, the minimum delay between autovacuum runs on a database."
+evidence = [
+  { document = "runtime-config-vacuum.md", quote = "Specifies the minimum delay between autovacuum runs on any given database." },
+]
+
+[[questions]]
+id = "shared-buffers-size"
+question = "How much memory should I give to shared_buffers on a dedicated server?"
+reference = "About 25% of the memory of the system is a reasonable start with 1GB or more. More than 40% is unlikely to work better."
+evidence = [
+  { document = "runtime-config-resource.md", quote = "a reasonable starting value for `shared_buffers` is 25% of the memory in your system." },
+]
+
+[[questions]]
+id = "sort-spills-to-disk"
+question = "What limits the memory a sort can use before it writes temporary files?"
+reference = "work_mem, the base maximum amount of memory for a query operation such as a sort or a hash table."
+evidence = [
+  { document = "runtime-config-resource.md", quote = "Sets the base maximum amount of memory to be used by a query operation (such as a sort or hash table) before writing to temporary disk files." },
+]
+
+[[questions]]
+id = "default-isolation"
+question = "Which isolation level do my transactions have if I do not set any?"
+reference = "Read Committed."
+evidence = [
+  { document = "transaction-iso.md", quote = "*Read Committed* is the default isolation level in PostgreSQL." },
+]
+
+[[questions]]
+id = "serialization-failure"
+question = "What should my application do after the error \"could not serialize access due to concurrent update\"?"
+reference = "Abort the transaction and retry the whole of it from the beginning."
+evidence = [
+  { document = "transaction-iso.md", quote = "it should abort the current transaction and retry the whole transaction from the beginning." },
+]
+
+[[questions]]
+id = "read-uncommitted"
+question = "Can I see uncommitted changes of other sessions by choosing Read Uncommitted?"
+reference = "No. In PostgreSQL Read Uncommitted behaves like Read Committed."
+evidence = [
+  { document = "transaction-iso.md", quote = "PostgreSQL's Read Uncommitted mode behaves like Read Committed." },
+]
+
+[[questions]]
+id = "deadlock-resolution"
+question = "Two transactions are waiting for each other forever. Do I have to kill one by hand?"
+reference = "No. PostgreSQL detects deadlocks and aborts one of the transactions so that the others can complete."
+evidence = [
+  { document = "explicit-locking.md", quote = "PostgreSQL automatically detects deadlock situations and resolves them by aborting one of the transactions involved," },
+]
+
+[[questions]]
+id = "application-locks"
+question = "Can I use the database to lock something that is not a table or a row?"
+reference = "Yes, with advisory locks. Their meaning is defined by the application, and the system does not enforce their use."
+evidence = [
+  { document = "explicit-locking.md", quote = "PostgreSQL provides a means for creating locks that have application-defined meanings." },
+]
+
+[[questions]]
+id = "async-commit-corruption"
+question = "Can turning off synchronous commit corrupt my database?"
+reference = "No. The risk is losing the most recent transactions after a crash, not corruption."
+evidence = [
+  { document = "wal-async-commit.md", quote = "The risk that is taken by using asynchronous commit is of data loss, not data corruption." },
+]
+
+[[questions]]
+id = "checkpoint-defaults"
+question = "How often is a checkpoint made with the default configuration?"
+reference = "Every 5 minutes, or earlier if max_wal_size, 1 GB, is about to be exceeded."
+evidence = [
+  { document = "wal-configuration.md", quote = "The default settings are 5 minutes and 1 GB, respectively." },
+]
+
+[[questions]]
+id = "search-excerpt"
+question = "How can I show a fragment of the text with the matching words highlighted?"
+reference = "With the function ts_headline, which returns an excerpt of the document with the terms of the query highlighted."
+evidence = [
+  { document = "textsearch-controls.md", quote = "returns an excerpt from the document in which terms from the query are highlighted." },
+]
+
+# Need two passages.
+
+[[questions]]
+id = "gin-or-gist-text"
+question = "Which indexes can speed up full text search, and which one can return false matches that must be checked?"
+reference = "GIN and GiST. GiST is lossy, so it can return false matches that PostgreSQL checks against the row."
+evidence = [
+  { document = "textsearch-indexes.md", quote = "There are two kinds of indexes that can be used to speed up full text searches: GIN and GiST." },
+  { document = "textsearch-indexes.md", quote = "A GiST index is *lossy*, meaning that the index might produce false matches," },
+]
+
+[[questions]]
+id = "readers-and-writers"
+question = "Do readers block writers, and is there any command that does block a plain SELECT?"
+reference = "Reading never blocks writing and writing never blocks reading. Only an ACCESS EXCLUSIVE lock, taken by commands such as DROP TABLE, TRUNCATE or VACUUM FULL, blocks a plain SELECT."
+evidence = [
+  { document = "mvcc-intro.md", quote = "reading never blocks writing and writing never blocks reading." },
+  { document = "explicit-locking.md", quote = "Only an `ACCESS EXCLUSIVE` lock blocks a `SELECT` (without `FOR UPDATE/SHARE`) statement." },
+]
+
+# About PostgreSQL, but not answered by these documents.
+
+[[questions]]
+id = "none-logical-replication"
+question = "How do I create a publication for logical replication?"
+
+[[questions]]
+id = "none-pg-dump"
+question = "Which option of pg_dump exports only the schema?"
+
+[[questions]]
+id = "none-row-security"
+question = "How do I write a row-level security policy for each tenant?"
+
+[[questions]]
+id = "none-mysql"
+question = "Is PostgreSQL faster than MySQL for web applications?"
+
+[[questions]]
+id = "none-json-path"
+question = "How do I extract a nested field from a jsonb column?"
