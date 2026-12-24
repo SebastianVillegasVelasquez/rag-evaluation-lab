@@ -13,7 +13,7 @@ from rag_system.store import Store
 
 pytestmark = pytest.mark.integration
 
-FIRST, SECOND = CONFIGURATIONS["fixed-256"], CONFIGURATIONS["recursive-256"]
+FIRST, SECOND = CONFIGURATIONS["simple-512-30"], CONFIGURATIONS["recursive-256-20"]
 CATS, DOGS = Document("cats.md", "cat " * 100), Document("dogs.md", "dog " * 100)
 
 
@@ -101,7 +101,7 @@ def test_a_failed_document_keeps_its_previous_chunks(store):
     wrong_size = np.zeros((1, 3), dtype=np.float32)
     with pytest.raises(psycopg.Error):
         store.replace_document(
-            FIRST.id, "cats.md", "new", FIRST.chunk("cat"), wrong_size
+            FIRST.id, "cats.md", "new", FIRST.split(CATS), wrong_size
         )
     assert store.fingerprints(FIRST.id) == before
     assert store.search(FIRST.id, embedder.question("cat"), 1)

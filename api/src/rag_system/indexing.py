@@ -37,7 +37,7 @@ def index_documents(
     indexed = store.fingerprints(configuration.id)
     for document in documents:
         previous = indexed.pop(document.id, None)
-        chunks = configuration.chunk(document.text)
+        chunks = configuration.split(document)
         current = fingerprint(chunks, embedder.name)
         if previous == current:
             report.unchanged.append(document.id)
