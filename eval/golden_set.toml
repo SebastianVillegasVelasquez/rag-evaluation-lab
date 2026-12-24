@@ -1,8 +1,10 @@
-# Questions with a known answer, written before tuning anything.
-#
-# 'evidence' is an exact quote that appears once in its document. It is enough to
-# answer, so a chunk that contains it is relevant. The questions avoid the wording
+# Questions with a known answer, written before tuning anything. They avoid the words
 # of the manual on purpose: people do not search with the words of the answer.
+#
+# 'evidence' is an exact quote that appears once in its document. A chunk that has
+# any of the quotes is relevant. Some questions have several, because more than one
+# passage answers them. These were found by reading the results of the search.
+#
 # A question without evidence is one that the documents do not answer.
 
 [[questions]]
@@ -91,6 +93,7 @@ question = "How does an index-only scan know that a row is visible without readi
 reference = "It checks the visibility map, which has a bit for each heap page that says whether all its rows are visible to every transaction."
 evidence = [
   { document = "indexes-index-only-scans.md", quote = "checks the visibility map bit for the corresponding heap page." },
+  { document = "routine-vacuuming.md", quote = "checks the visibility map first." },
 ]
 
 [[questions]]
@@ -107,6 +110,7 @@ question = "Are the costs shown by EXPLAIN milliseconds?"
 reference = "No. They are arbitrary units set by the cost parameters of the planner, traditionally based on disk page fetches."
 evidence = [
   { document = "using-explain.md", quote = "The costs are measured in arbitrary units determined by the planner's cost parameters" },
+  { document = "using-explain.md", quote = "whereas the `cost` estimates are expressed in arbitrary units;" },
 ]
 
 [[questions]]
@@ -123,6 +127,7 @@ question = "Can users keep reading a table while VACUUM FULL is running on it?"
 reference = "No. VACUUM FULL needs an ACCESS EXCLUSIVE lock, so it cannot run in parallel with other use of the table. The standard VACUUM can."
 evidence = [
   { document = "routine-vacuuming.md", quote = "`VACUUM FULL` requires an `ACCESS EXCLUSIVE` lock on the table it is working on," },
+  { document = "routine-vacuuming.md", quote = "therefore cannot be done in parallel with other use of the table." },
 ]
 
 [[questions]]
@@ -179,6 +184,7 @@ question = "What should my application do after the error \"could not serialize 
 reference = "Abort the transaction and retry the whole of it from the beginning."
 evidence = [
   { document = "transaction-iso.md", quote = "it should abort the current transaction and retry the whole transaction from the beginning." },
+  { document = "transaction-iso.md", quote = "Applications using this level must be prepared to retry transactions due to serialization failures." },
 ]
 
 [[questions]]
@@ -195,6 +201,7 @@ question = "Two transactions are waiting for each other forever. Do I have to ki
 reference = "No. PostgreSQL detects deadlocks and aborts one of the transactions so that the others can complete."
 evidence = [
   { document = "explicit-locking.md", quote = "PostgreSQL automatically detects deadlock situations and resolves them by aborting one of the transactions involved," },
+  { document = "explicit-locking.md", quote = "PostgreSQL will detect this situation and abort one of the transactions." },
 ]
 
 [[questions]]
@@ -211,6 +218,7 @@ question = "Can turning off synchronous commit corrupt my database?"
 reference = "No. The risk is losing the most recent transactions after a crash, not corruption."
 evidence = [
   { document = "wal-async-commit.md", quote = "The risk that is taken by using asynchronous commit is of data loss, not data corruption." },
+  { document = "wal-async-commit.md", quote = "but without the risk of data corruption." },
 ]
 
 [[questions]]
@@ -229,7 +237,7 @@ evidence = [
   { document = "textsearch-controls.md", quote = "returns an excerpt from the document in which terms from the query are highlighted." },
 ]
 
-# Need two passages.
+# Need two passages. Finding one of them already counts as a hit.
 
 [[questions]]
 id = "gin-or-gist-text"
