@@ -2,9 +2,12 @@ import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from sqlalchemy.ext.asyncio import AsyncEngine
+
 from rag_system.chunking import Chunk
 from rag_system.models import Embedder, Reranker
 from rag_system.repository import ChunkRepository
+from rag_system.settings import Settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,3 +41,17 @@ class Retriever:
         if self.min_rerank_score is not None:
             ranked = [pair for pair in ranked if pair[0] >= self.min_rerank_score]
         return [chunk for _, chunk in ranked[: self.rerank_limit]]
+
+
+def build_retriever(
+    engine: AsyncEngine, settings: Settings, configuration_id: str
+) -> Retriever:
+    """Loads the two models, which takes several seconds."""
+    return Retriever(
+        ChunkRepository(engine, configuration_id),
+        Embedder(settings.embedding_model),
+        Reranker(settings.reranker_model),
+        settings.search_limit,
+        settings.rerank_limit,
+        settings.min_rerank_score,
+    )

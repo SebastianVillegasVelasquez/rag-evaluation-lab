@@ -6,14 +6,15 @@ from collections.abc import Sequence
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
+from rag_system.database import create_tables
 from rag_system.documents import load_documents
 from rag_system.evaluation import QuestionResult, evaluate_retrieval
 from rag_system.golden_set import GoldenSetError, load_golden_set
 from rag_system.ingestion import ingest_documents
 from rag_system.metrics import hit_at_k, mean_reciprocal_rank
-from rag_system.models import Embedder, Reranker
-from rag_system.repository import ChunkRepository, create_tables
-from rag_system.retrieval import Retriever
+from rag_system.models import Embedder
+from rag_system.repository import ChunkRepository
+from rag_system.retrieval import build_retriever
 from rag_system.settings import Settings
 
 
@@ -50,19 +51,6 @@ async def evaluate(
     retriever = build_retriever(engine, settings, configuration_id)
     results = await evaluate_retrieval(retriever, questions)
     print_results(results, settings)
-
-
-def build_retriever(
-    engine: AsyncEngine, settings: Settings, configuration_id: str
-) -> Retriever:
-    return Retriever(
-        ChunkRepository(engine, configuration_id),
-        Embedder(settings.embedding_model),
-        Reranker(settings.reranker_model),
-        settings.search_limit,
-        settings.rerank_limit,
-        settings.min_rerank_score,
-    )
 
 
 def print_results(results: Sequence[QuestionResult], settings: Settings) -> None:

@@ -7,20 +7,17 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Column,
     Integer,
-    MetaData,
     Table,
     Text,
     delete,
     insert,
     select,
-    text,
 )
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from rag_system.chunking import CONFIGURATIONS, Chunk
+from rag_system.database import metadata
 from rag_system.models import EMBEDDING_DIMENSIONS
-
-metadata = MetaData()
 
 
 def _chunk_table(configuration_id: str) -> Table:
@@ -36,12 +33,6 @@ def _chunk_table(configuration_id: str) -> Table:
 
 
 CHUNK_TABLES = {id: _chunk_table(id) for id in CONFIGURATIONS}
-
-
-async def create_tables(engine: AsyncEngine) -> None:
-    async with engine.begin() as connection:
-        await connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await connection.run_sync(metadata.create_all)
 
 
 class ChunkRepository:

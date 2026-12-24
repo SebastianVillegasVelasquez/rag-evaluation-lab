@@ -1,17 +1,12 @@
-"""Against a real PostgreSQL, in a database of its own."""
-
 import numpy as np
 import pytest
-from sqlalchemy import make_url, text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import create_async_engine
 
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.documents import Document
 from rag_system.ingestion import ingest_documents
 from rag_system.models import EMBEDDING_DIMENSIONS
-from rag_system.repository import ChunkRepository, create_tables
-from rag_system.settings import Settings
+from rag_system.repository import ChunkRepository
 
 pytestmark = pytest.mark.integration
 
@@ -33,21 +28,6 @@ class FakeEmbedder:
 
     def embed_question(self, question):
         return np.eye(EMBEDDING_DIMENSIONS)[0 if "cats" in question else 1]
-
-
-@pytest.fixture
-async def engine():
-    url = make_url(Settings().database_url)
-    server = create_async_engine(url, isolation_level="AUTOCOMMIT")
-    async with server.connect() as connection:
-        await connection.execute(text("DROP DATABASE IF EXISTS rag_test"))
-        await connection.execute(text("CREATE DATABASE rag_test"))
-        engine = create_async_engine(url.set(database="rag_test"))
-        await create_tables(engine)
-        yield engine
-        await engine.dispose()
-        await connection.execute(text("DROP DATABASE rag_test"))
-    await server.dispose()
 
 
 @pytest.fixture
