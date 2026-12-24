@@ -4,11 +4,13 @@ version = "0.1.0"
 description = "Question answering over documents, with a laboratory that measures it"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "asyncpg>=0.31.0",
     "langchain-text-splitters>=1.1.2",
+    "numpy>=2.5.5",
     "pgvector>=0.5.1",
-    "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.16.4",
     "sentence-transformers>=6.3.0",
+    "sqlalchemy[asyncio]>=2.0.52",
     "torch>=2.16.0",
 ]
 
@@ -35,6 +37,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = ["integration: needs PostgreSQL"]
 
 [dependency-groups]
@@ -45,5 +49,6 @@ corpus = [
 ]
 dev = [
     "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
 ]

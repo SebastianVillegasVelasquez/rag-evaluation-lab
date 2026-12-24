@@ -14,9 +14,9 @@ class GoldenSetError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
-    """A position in a document. Unlike a chunk, it is the same for every cut."""
+    """A position in a document. It does not depend on how the document is cut."""
 
-    document: str
+    document_id: str
     start: int
     end: int
 
@@ -25,39 +25,39 @@ class Evidence:
 class Question:
     id: str
     text: str
-    reference: str | None
-    # Empty when the documents do not answer the question.
+    reference: str
     evidence: tuple[Evidence, ...]
 
 
 def load_golden_set(path: Path, documents: Iterable[Document]) -> list[Question]:
-    """Reads the questions and finds each quote in its document.
+    """Reads the questions and finds their quotes in the documents.
 
     Raises:
-        GoldenSetError: If a quote is missing or repeated, if an id is repeated or
-            if a question with evidence has no reference answer.
+        GoldenSetError: If a quote does not appear exactly once in its document.
     """
     texts = {document.id: document.text for document in documents}
-    questions: dict[str, Question] = {}
+    questions = []
     problems = []
+
     for entry in tomllib.loads(path.read_text(encoding="utf-8"))["questions"]:
-        id = entry["id"]
         evidence = []
-        for item in entry.get("evidence", []):
-            document, quote = item["document"], item["quote"]
-            count = texts.get(document, "").count(quote) if quote else 0
-            if count != 1:
-                problems.append(f"{id}: found {count} times in {document}: {quote!r}")
+        for item in entry["evidence"]:
+            document_id, quote = item["document"], item["quote"]
+            text = texts.get(document_id, "")
+            times = text.count(quote)
+            if times != 1:
+                problems.append(
+                    f"{entry['id']}: found {times} times in {document_id}: {quote}"
+                )
                 continue
-            start = texts[document].index(quote)
-            evidence.append(Evidence(document, start, start + len(quote)))
-        if id in questions:
-            problems.append(f"{id}: repeated id")
-        if entry.get("evidence") and not entry.get("reference"):
-            problems.append(f"{id}: has evidence but no reference answer")
-        questions[id] = Question(
-            id, entry["question"], entry.get("reference"), tuple(evidence)
+            start = text.index(quote)
+            evidence.append(Evidence(document_id, start, start + len(quote)))
+        questions.append(
+            Question(
+                entry["id"], entry["question"], entry["reference"], tuple(evidence)
+            )
         )
+
     if problems:
         raise GoldenSetError("\n".join(problems))
-    return list(questions.values())
+    return questions

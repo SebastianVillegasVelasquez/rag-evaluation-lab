@@ -1,48 +1,36 @@
-"""The two local models. They are loaded once, the first time they are needed."""
+"""The two local models: one compares meanings and the other judges relevance."""
 
 from collections.abc import Sequence
-from functools import cached_property
-from typing import TYPE_CHECKING
 
 import numpy as np
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
-if TYPE_CHECKING:
-    from sentence_transformers import CrossEncoder, SentenceTransformer
-
-DIMENSIONS = 384
-# The embedding model was trained with this text before the questions only.
-QUESTION_PREFIX = "Represent this sentence for searching relevant passages: "
+EMBEDDING_DIMENSIONS = 384
 
 
 class Embedder:
+    """Turns texts into vectors.
+
+    The E5 models were trained with a prefix that tells passages from questions.
+    """
+
     def __init__(self, name: str) -> None:
         self.name = name
+        self._model = SentenceTransformer(name)
 
-    @cached_property
-    def _model(self) -> "SentenceTransformer":
-        from sentence_transformers import SentenceTransformer
+    def embed_passages(self, texts: Sequence[str]) -> np.ndarray:
+        passages = [f"passage: {text}" for text in texts]
+        return self._model.encode(passages, normalize_embeddings=True)
 
-        return SentenceTransformer(self.name)
-
-    def passages(self, texts: Sequence[str]) -> np.ndarray:
-        return self._model.encode(list(texts), normalize_embeddings=True)
-
-    def question(self, text: str) -> np.ndarray:
-        return self._model.encode(QUESTION_PREFIX + text, normalize_embeddings=True)
+    def embed_question(self, question: str) -> np.ndarray:
+        return self._model.encode(f"query: {question}", normalize_embeddings=True)
 
 
 class Reranker:
+    """Reads a question and a text together, and scores how relevant the text is."""
+
     def __init__(self, name: str) -> None:
-        self.name = name
+        self._model = CrossEncoder(name)
 
-    @cached_property
-    def _model(self) -> "CrossEncoder":
-        from sentence_transformers import CrossEncoder
-
-        return CrossEncoder(self.name)
-
-    def scores(self, question: str, texts: Sequence[str]) -> list[float]:
-        if not texts:
-            return []
-        pairs = [(question, text) for text in texts]
-        return [float(score) for score in self._model.predict(pairs)]
+    def score(self, question: str, texts: Sequence[str]) -> np.ndarray:
+        return self._model.predict([(question, text) for text in texts])
