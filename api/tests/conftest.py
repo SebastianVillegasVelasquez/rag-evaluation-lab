@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from rag_system import repository  # noqa: F401, it defines the tables
+from rag_system import query_log, repository  # noqa: F401, they define the tables
 from rag_system.database import create_tables
 from rag_system.settings import Settings
 

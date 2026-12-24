@@ -5,6 +5,8 @@ description = "Question answering over documents, with a laboratory that measure
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "asyncpg>=0.31.0",
+    "fastapi>=0.141.1",
+    "groq>=1.7.0",
     "langchain-text-splitters>=1.1.2",
     "numpy>=2.5.5",
     "pgvector>=0.5.1",
@@ -12,6 +14,7 @@ dependencies = [
     "sentence-transformers>=6.3.0",
     "sqlalchemy[asyncio]>=2.0.52",
     "torch>=2.16.0",
+    "uvicorn[standard]>=0.52.4",
 ]
 
 [project.scripts]
@@ -48,6 +51,7 @@ corpus = [
     "markdownify>=1.2.4",
 ]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",

@@ -1,14 +1,17 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).parents[3]
 
 
 class Settings(BaseSettings):
-    """Read from the environment, with the prefix RAG_."""
+    """Read from the environment or from the .env file, with the prefix RAG_."""
 
-    model_config = SettingsConfigDict(env_prefix="RAG_")
+    model_config = SettingsConfigDict(
+        env_prefix="RAG_", env_file=ROOT / ".env", extra="ignore"
+    )
 
     database_url: str = "postgresql+asyncpg://rag:rag@127.0.0.1:5442/rag"
     corpus_dir: Path = ROOT / "corpus" / "postgresql"
@@ -22,3 +25,13 @@ class Settings(BaseSettings):
     rerank_limit: int = 3
     # Chunks that the reranker scores below this are discarded.
     min_rerank_score: float | None = None
+
+
+class ApiSettings(Settings):
+    """What the API needs besides, because it generates answers."""
+
+    llm_key: SecretStr
+    llm_model: str
+    llm_timeout_seconds: float = 360
+    # Address of the web interface, which calls the API from the browser.
+    allowed_origin: str = "http://localhost:5173"
