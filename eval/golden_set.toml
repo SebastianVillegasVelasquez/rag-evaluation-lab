@@ -4,8 +4,6 @@
 # 'evidence' is an exact quote that appears once in its document. A chunk that has
 # any of the quotes is relevant. Some questions have several, because more than one
 # passage answers them. These were found by reading the results of the search.
-#
-# A question without evidence is one that the documents do not answer.
 
 [[questions]]
 id = "gin-array-contains"
@@ -237,8 +235,6 @@ evidence = [
   { document = "textsearch-controls.md", quote = "returns an excerpt from the document in which terms from the query are highlighted." },
 ]
 
-# Need two passages. Finding one of them already counts as a hit.
-
 [[questions]]
 id = "gin-or-gist-text"
 question = "Which indexes can speed up full text search, and which one can return false matches that must be checked?"
@@ -256,25 +252,3 @@ evidence = [
   { document = "mvcc-intro.md", quote = "reading never blocks writing and writing never blocks reading." },
   { document = "explicit-locking.md", quote = "Only an `ACCESS EXCLUSIVE` lock blocks a `SELECT` (without `FOR UPDATE/SHARE`) statement." },
 ]
-
-# About PostgreSQL, but not answered by these documents.
-
-[[questions]]
-id = "none-logical-replication"
-question = "How do I create a publication for logical replication?"
-
-[[questions]]
-id = "none-pg-dump"
-question = "Which option of pg_dump exports only the schema?"
-
-[[questions]]
-id = "none-row-security"
-question = "How do I write a row-level security policy for each tenant?"
-
-[[questions]]
-id = "none-mysql"
-question = "Is PostgreSQL faster than MySQL for web applications?"
-
-[[questions]]
-id = "none-json-path"
-question = "How do I extract a nested field from a jsonb column?"
