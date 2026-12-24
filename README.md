@@ -2,69 +2,64 @@
 
 Answers questions about technical documents, and **measures how well it does it**.
 
-It compares eight ways of cutting the documents with the same questions, and shows
-what works, what does not and why.
+It compares eight ways of cutting the documents with the same questions.
 
-> **Work in progress.** The retrieval and its measurement work from the command
-> line. Generated answers, the web interface and the laboratory come next: see
+> **Work in progress.** The search and its measurement work from the command line.
+> Generated answers, the laboratory and the web interface come next: see
 > [the specification](docs/spec.md).
 
 ## How it works
 
-1. The documents are cut into chunks. Each one keeps its position in the original.
-2. A small model turns each chunk into a vector, stored in PostgreSQL with pgvector.
-3. A question finds the 20 closest chunks.
-4. A second model reads the question with each candidate and reorders them. The best
-   three are kept.
+1. **Cut.** The documents are cut into chunks that keep their original position.
+2. **Embed.** A local model turns every chunk into a vector, stored in PostgreSQL
+   with pgvector.
+3. **Search.** A question finds the 5 closest chunks.
+4. **Rerank.** A second local model reads the question with each of them, and keeps
+   the best 3.
 
 The documents are 24 pages of the PostgreSQL 19 manual.
 
 ## Results
 
-Retrieval only, on 2026-12-24, with 30 questions that the documents answer.
+Search only, measured on 2026-12-24 with 30 questions.
 
-- **hit@3:** share of questions with a relevant chunk among the first three.
-- **MRR:** 1 when the relevant chunk is always the first, lower the further it is.
+- **hit@k:** share of questions with a relevant chunk among the first k.
+- **MRR:** 1 if the relevant chunk is always the first, and lower the further it is.
 
-| Configuration | hit@3, search | hit@3, reranked | MRR, search | MRR, reranked |
-|---|---|---|---|---|
-| fixed-256 | 0.40 | 0.47 | 0.37 | 0.35 |
-| fixed-512 | 0.53 | 0.57 | 0.37 | 0.47 |
-| fixed-1024 | 0.53 | 0.63 | 0.46 | 0.57 |
-| sentence-256 | 0.53 | 0.60 | 0.40 | 0.44 |
-| sentence-512 | 0.40 | 0.53 | 0.37 | 0.47 |
-| sentence-1024 | 0.53 | 0.60 | 0.45 | 0.48 |
-| recursive-256 | 0.40 | 0.53 | 0.35 | 0.45 |
-| **recursive-512** | **0.60** | **0.73** | **0.53** | **0.60** |
+| Configuration | Search: hit@1 | hit@5 | MRR | Rerank: hit@1 | hit@3 | MRR |
+|---|---|---|---|---|---|---|
+| recursive-256-20 (production) | 0.33 | 0.47 | 0.38 | 0.37 | 0.47 | 0.41 |
+| simple-512-30 | 0.33 | 0.70 | 0.48 | 0.53 | 0.70 | 0.61 |
+| simple-512-50 | 0.33 | 0.70 | 0.49 | 0.53 | 0.70 | 0.61 |
+| simple-512-70 | 0.33 | 0.70 | 0.48 | 0.53 | 0.70 | 0.61 |
+| sentence-512-30 | 0.33 | 0.63 | 0.45 | 0.47 | 0.63 | 0.54 |
+| sentence-512-50 | 0.33 | 0.63 | 0.45 | 0.47 | 0.63 | 0.54 |
+| sentence-512-70 | 0.33 | 0.63 | 0.45 | 0.47 | 0.60 | 0.52 |
+| recursive-4000-200 | 0.43 | 0.90 | 0.59 | 0.73 | 0.90 | 0.79 |
 
-What they say:
-
-- Keeping paragraphs together with room for 512 characters gives the best result, and
-  reranking improves hit@3 in every configuration.
-- **It is not good enough yet.** The best one misses 8 of 30 questions. Six
-  questions fail in all the configurations, such as "which index finds an element
-  inside an array?", where the manual says "component values".
-- The score of the reranker does not separate the questions without an answer: some
-  of them score higher than others that do have one. A simple threshold will not be
-  enough to say "I don't know".
-
-How far to trust them: with 30 questions, one more hit is 0.03, so small differences
-mean nothing. Longer chunks also have an advantage, because they contain more text.
+- The production configuration has the lowest results.
+- Reranking raises hit@1 and MRR in every configuration.
+- The overlap makes almost no difference.
+- The size does, but the comparison favours long chunks: three of 4000 characters
+  contain far more text than three of 256, and cost more when a language model has
+  to read them.
+- With 30 questions, one more hit is 0.03. Small differences mean nothing.
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and Docker. The first run downloads two
-models, about 220 MB, and indexing everything takes several minutes without a GPU.
+You need [uv](https://docs.astral.sh/uv/) and Docker. The first run downloads the
+two models, about 2.7 GB.
 
 ```sh
 docker compose up -d --wait
 cd api
 uv run rag ingest
-uv run rag evaluate
 uv run rag search "Can a hash index speed up a range query?"
+uv run rag evaluate
 ```
 
-To use a single configuration, add its name: `uv run rag ingest recursive-512`.
+These commands use the production configuration. To use another one:
+`uv run rag --configuration simple-512-50 ingest`.
 
 ### Tests
 
@@ -75,17 +70,30 @@ uv run pytest                          # needs the database
 uv run pytest -m "not integration"     # does not
 ```
 
+## Reading the code
+
+Everything is in [`api/src/rag_system`](api/src/rag_system), in the order in which a
+document and a question go through it:
+
+| Module | What it does |
+|---|---|
+| `documents.py` | Reads the documents |
+| `chunking.py` | Defines the eight configurations |
+| `models.py` | Loads the embedding model and the reranker |
+| `repository.py` | Stores and searches the chunks |
+| `ingestion.py` | Indexes only what is new or modified |
+| `retrieval.py` | Searches and reranks |
+| `golden_set.py` | Reads the questions and locates their evidence |
+| `metrics.py` | Computes hit@k and MRR |
+| `evaluation.py` | Runs every question through the search and the reranker |
+| `cli.py` | The `rag` command |
+
 ## Decisions
 
 - **The evidence is a position in the document, not a chunk.** Every configuration
-  makes different chunks, so this is what allows comparing them with the same
-  questions.
-- **Exact search, without a vector index.** With a few thousand chunks it is fast
-  enough, and an approximate index would add its own errors to the comparison.
-- **Small local models.** `bge-small-en-v1.5` and `ms-marco-MiniLM-L6-v2` run on a
-  laptop at no cost, so anyone can repeat the results.
-- **A fingerprint per document.** It includes the chunks and the model, so changing
-  a document, the way of cutting it or the model indexes again only what is needed.
+  makes different chunks, and this allows comparing them with the same questions.
+- **Every configuration has its own table**, so they can be used side by side.
+- **Local models.** Embedding and reranking are free and do not depend on a service.
 
 ## Documents
 
