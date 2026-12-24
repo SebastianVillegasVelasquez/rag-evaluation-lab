@@ -11,6 +11,9 @@ dependencies = [
     "torch>=2.16.0",
 ]
 
+[project.scripts]
+rag = "rag_system.cli:main"
+
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]
 build-backend = "uv_build"
