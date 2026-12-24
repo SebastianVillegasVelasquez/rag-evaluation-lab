@@ -42,22 +42,26 @@ def load_golden_set(path: Path, documents: Iterable[Document]) -> list[Question]
     for entry in tomllib.loads(path.read_text(encoding="utf-8"))["questions"]:
         evidence = []
         for item in entry["evidence"]:
-            document_id, quote = item["document"], item["quote"]
-            text = texts.get(document_id, "")
-            times = text.count(quote)
-            if times != 1:
-                problems.append(
-                    f"{entry['id']}: found {times} times in {document_id}: {quote}"
-                )
-                continue
-            start = text.index(quote)
-            evidence.append(Evidence(document_id, start, start + len(quote)))
+            text = texts.get(item["document"], "")
+            times = text.count(item["quote"])
+            if times == 1:
+                evidence.append(locate_quote(item["quote"], item["document"], text))
+            else:
+                problems.append(f"{entry['id']}: found {times} times: {item}")
         questions.append(
             Question(
-                entry["id"], entry["question"], entry["reference"], tuple(evidence)
+                id=entry["id"],
+                text=entry["question"],
+                reference=entry["reference"],
+                evidence=tuple(evidence),
             )
         )
 
     if problems:
         raise GoldenSetError("\n".join(problems))
     return questions
+
+
+def locate_quote(quote: str, document_id: str, text: str) -> Evidence:
+    start = text.index(quote)
+    return Evidence(document_id, start, start + len(quote))

@@ -34,7 +34,7 @@ def test_every_wrong_quote_is_reported(tmp_path):
 
 def test_an_unknown_document_is_reported(tmp_path):
     path = write(tmp_path, "Another fact.", document="b.md")
-    with pytest.raises(GoldenSetError, match=r"found 0 times in b\.md"):
+    with pytest.raises(GoldenSetError, match="found 0 times"):
         load_golden_set(path, DOCUMENTS)
 
 
