@@ -3,19 +3,32 @@ import asyncio
 import sys
 from collections.abc import Sequence
 
+from groq import AsyncGroq, RateLimitError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
+from rag_system.answer_evaluation import LLM_CALLS_PER_QUESTION, AnswerEvaluator
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.database import create_tables
 from rag_system.documents import load_documents
-from rag_system.golden_set import GoldenSetError, load_golden_set
+from rag_system.evaluation_store import EvaluatedAnswer, EvaluationStore, Setup
+from rag_system.golden_set import (
+    GoldenSetError,
+    golden_set_version,
+    load_golden_set,
+)
 from rag_system.ingestion import ingest_documents
+from rag_system.judge import build_judge
 from rag_system.metrics import hit_at_k, mean_reciprocal_rank
 from rag_system.models import Embedder
 from rag_system.repository import ChunkRepository
 from rag_system.retrieval import build_retriever
 from rag_system.retrieval_evaluation import QuestionResult, evaluate_retrieval
-from rag_system.settings import Settings
+from rag_system.settings import AnswerSettings, Settings
+from rag_system.verdict import THRESHOLDS, average, decide
+
+
+class EvaluationError(ValueError):
+    """The evaluation cannot start."""
 
 
 async def ingest(
@@ -54,6 +67,84 @@ async def evaluate(
     print_results(results, settings)
 
 
+async def evaluate_answers(
+    engine: AsyncEngine,
+    settings: AnswerSettings,
+    configuration_id: str,
+    limit: int | None,
+    resume_id: int | None,
+) -> None:
+    documents = load_documents(settings.corpus_dir)
+    questions = load_golden_set(settings.golden_set, documents)[:limit]
+    store = EvaluationStore(engine)
+    setup = Setup(
+        configuration_id=configuration_id,
+        golden_set_version=golden_set_version(settings.golden_set),
+        question_count=len(questions),
+        llm_model=settings.llm_model,
+        embedding_model=settings.embedding_model,
+        reranker_model=settings.reranker_model,
+        search_limit=settings.search_limit,
+        rerank_limit=settings.rerank_limit,
+        min_rerank_score=settings.min_rerank_score,
+    )
+    evaluation_id = await open_evaluation(store, setup, resume_id)
+    print(f"Evaluation {evaluation_id} of {configuration_id}")
+    print(f"About {LLM_CALLS_PER_QUESTION} model calls for each question\n")
+
+    retriever = build_retriever(engine, settings, configuration_id)
+    # The free quota of Groq has a limit per minute, so it is worth insisting.
+    llm = AsyncGroq(api_key=settings.llm_key.get_secret_value(), max_retries=10)
+    judge = build_judge(llm, settings.llm_model, retriever.embedder)
+    evaluator = AnswerEvaluator(retriever, llm, settings.llm_model, judge, store)
+
+    print("faith.  relev.  prec.  recall  question")
+    try:
+        async for answer in evaluator.run(evaluation_id, questions):
+            print_answer(answer)
+    except RateLimitError:
+        sys.exit(
+            "\nThe quota of the language model ran out. The answers are kept: "
+            f"repeat the command with --resume {evaluation_id} to continue"
+        )
+    print_verdict(await store.list_answers(evaluation_id))
+
+
+async def open_evaluation(
+    store: EvaluationStore, setup: Setup, resume_id: int | None
+) -> int:
+    if resume_id is None:
+        return await store.create(setup)
+    evaluation = await store.get(resume_id)
+    if evaluation is None:
+        raise EvaluationError(f"Evaluation {resume_id} does not exist")
+    if evaluation.setup != setup:
+        raise EvaluationError(
+            f"Evaluation {resume_id} is not comparable. It used {evaluation.setup}"
+        )
+    await store.reopen(resume_id)
+    return resume_id
+
+
+def print_answer(answer: EvaluatedAnswer) -> None:
+    cells = [format_score(score) for score in answer.scores.values()]
+    print("   ".join(cells), f"  {answer.question}", flush=True)
+    if answer.error:
+        print(answer.error, file=sys.stderr)
+
+
+def print_verdict(answers: Sequence[EvaluatedAnswer]) -> None:
+    averages = average([answer.scores for answer in answers])
+    print()
+    for metric, score in averages.items():
+        print(f"{metric:<18}{format_score(score)}  at least {THRESHOLDS[metric]:.2f}")
+    print(f"Verdict: {decide(averages) or 'none, a metric is missing'}")
+
+
+def format_score(score: float | None) -> str:
+    return " -- " if score is None else f"{score:.2f}"
+
+
 def print_results(results: Sequence[QuestionResult], settings: Settings) -> None:
     print("search  rerank  question")
     for result in results:
@@ -87,6 +178,16 @@ def parse_arguments() -> argparse.Namespace:
     search_command.add_argument("question")
 
     commands.add_parser("evaluate", help="measure the search with the golden set")
+
+    answers_command = commands.add_parser(
+        "evaluate-answers", help="measure the answers, with a language model as judge"
+    )
+    answers_command.add_argument(
+        "--limit", type=int, help="only the first questions, to save quota"
+    )
+    answers_command.add_argument(
+        "--resume", type=int, metavar="ID", help="continue an evaluation that stopped"
+    )
     return parser.parse_args()
 
 
@@ -105,6 +206,14 @@ async def run(arguments: argparse.Namespace) -> None:
                 await search(engine, settings, configuration_id, arguments.question)
             case "evaluate":
                 await evaluate(engine, settings, configuration_id)
+            case "evaluate-answers":
+                await evaluate_answers(
+                    engine,
+                    AnswerSettings(),
+                    configuration_id,
+                    arguments.limit,
+                    arguments.resume,
+                )
     finally:
         await engine.dispose()
 
@@ -116,5 +225,5 @@ def main() -> None:
         asyncio.run(run(parse_arguments()))
     except ConnectionError:
         sys.exit("The database is not available. Start it with: docker compose up -d")
-    except (FileNotFoundError, GoldenSetError) as error:
+    except (FileNotFoundError, GoldenSetError, EvaluationError) as error:
         sys.exit(str(error))

@@ -48,11 +48,12 @@ class Answerer:
         # It only changes if the query ends. When the visitor leaves, it does not.
         status = "cancelled"
         try:
-            fragments = await self._find_fragments(question)
+            fragments = await find_fragments(self.retriever, question)
             chunk_count = len(fragments)
             yield FragmentsEvent(fragments=fragments)
 
-            async for event in read_answer(self._generate(question, fragments)):
+            pieces = generate(self.llm, self.llm_model, question, fragments)
+            async for event in read_answer(pieces):
                 yield event
 
             status = "answered"
@@ -67,32 +68,31 @@ class Answerer:
         finally:
             self.on_finished(QueryOutcome(status, elapsed_ms(started_at), chunk_count))
 
-    async def _find_fragments(self, question: str) -> list[Fragment]:
-        found = await self.retriever.search(question)
-        ranked = await self.retriever.rerank(question, found)
-        return [
-            Fragment(
-                id=f"f{position}",
-                document_id=chunk.document_id,
-                text=chunk.text,
-                score=score,
-            )
-            for position, (chunk, score) in enumerate(ranked, start=1)
-        ]
 
-    async def _generate(
-        self, question: str, fragments: Sequence[Fragment]
-    ) -> AsyncIterator[str]:
-        """Yields the text in pieces, as the language model writes it."""
-        texts = {fragment.id: fragment.text for fragment in fragments}
-        stream = await self.llm.chat.completions.create(
-            model=self.llm_model,
-            messages=build_messages(question, texts),
-            stream=True,
+async def find_fragments(retriever: Retriever, question: str) -> list[Fragment]:
+    ranked = await retriever.rerank(question, await retriever.search(question))
+    return [
+        Fragment(
+            id=f"f{position}",
+            document_id=chunk.document_id,
+            text=chunk.text,
+            score=score,
         )
-        async for part in stream:
-            if part.choices and part.choices[0].delta.content:
-                yield part.choices[0].delta.content
+        for position, (chunk, score) in enumerate(ranked, start=1)
+    ]
+
+
+async def generate(
+    llm: AsyncGroq, llm_model: str, question: str, fragments: Sequence[Fragment]
+) -> AsyncIterator[str]:
+    """Yields the text in pieces, as the language model writes it."""
+    texts = {fragment.id: fragment.text for fragment in fragments}
+    stream = await llm.chat.completions.create(
+        model=llm_model, messages=build_messages(question, texts), stream=True
+    )
+    async for part in stream:
+        if part.choices and part.choices[0].delta.content:
+            yield part.choices[0].delta.content
 
 
 async def read_answer(

@@ -1,5 +1,6 @@
 """The questions with a known answer, and where in the documents it is."""
 
+import hashlib
 import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -60,6 +61,11 @@ def load_golden_set(path: Path, documents: Iterable[Document]) -> list[Question]
     if problems:
         raise GoldenSetError("\n".join(problems))
     return questions
+
+
+def golden_set_version(path: Path) -> str:
+    """Changes when the file does."""
+    return hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()[:12]
 
 
 def locate_quote(quote: str, document_id: str, text: str) -> Evidence:

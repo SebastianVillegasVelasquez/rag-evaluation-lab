@@ -27,11 +27,14 @@ class Settings(BaseSettings):
     min_rerank_score: float | None = None
 
 
-class ApiSettings(Settings):
-    """What the API needs besides, because it generates answers."""
+class AnswerSettings(Settings):
+    """What is needed besides to write answers with a language model."""
 
     llm_key: SecretStr
     llm_model: str
     llm_timeout_seconds: float = 360
+
+
+class ApiSettings(AnswerSettings):
     # Address of the web interface, which calls the API from the browser.
     allowed_origin: str = "http://localhost:5173"

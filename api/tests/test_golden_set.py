@@ -1,7 +1,12 @@
 import pytest
 
 from rag_system.documents import Document, load_documents
-from rag_system.golden_set import Evidence, GoldenSetError, load_golden_set
+from rag_system.golden_set import (
+    Evidence,
+    GoldenSetError,
+    golden_set_version,
+    load_golden_set,
+)
 from rag_system.settings import Settings
 
 DOCUMENTS = [Document("a.md", "One fact. Another fact. One fact.")]
@@ -42,3 +47,9 @@ def test_the_golden_set_matches_the_corpus():
     settings = Settings()
     documents = load_documents(settings.corpus_dir)
     assert len(load_golden_set(settings.golden_set, documents)) == 30
+
+
+def test_the_version_changes_with_the_questions(tmp_path):
+    before = golden_set_version(write(tmp_path, "One fact."))
+    after = golden_set_version(write(tmp_path, "Another fact."))
+    assert before != after
