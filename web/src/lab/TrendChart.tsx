@@ -1,6 +1,6 @@
-import './TrendChart.css'
+import '../components/chart.css'
 
-import { type KeyboardEvent, type PointerEvent, useState } from 'react'
+import { useActivePoint } from '../components/useActivePoint'
 
 const WIDTH = 300
 const HEIGHT = 170
@@ -21,9 +21,14 @@ type TrendChartProps = {
 
 /** The scores of a metric over time. The arrow keys go through the points. */
 export function TrendChart({ name, points, threshold }: TrendChartProps) {
-  const [activeIndex, setActiveIndex] = useState<number>()
   const last = points.length - 1
   const step = (RIGHT - LEFT) / last
+  const { activeIndex, handlers } = useActivePoint({
+    width: WIDTH,
+    first: LEFT,
+    step,
+    count: points.length,
+  })
 
   const x = (index: number) => LEFT + index * step
   const y = (value: number) => BOTTOM - value * (BOTTOM - TOP)
@@ -33,34 +38,13 @@ export function TrendChart({ name, points, threshold }: TrendChartProps) {
   )
   const active = activeIndex === undefined ? undefined : points[activeIndex]
 
-  function activate(index: number) {
-    setActiveIndex(Math.min(Math.max(index, 0), last))
-  }
-
-  function followPointer(event: PointerEvent<SVGSVGElement>) {
-    const box = event.currentTarget.getBoundingClientRect()
-    const position = ((event.clientX - box.left) / box.width) * WIDTH
-    activate(Math.round((position - LEFT) / step))
-  }
-
-  function followArrows(event: KeyboardEvent) {
-    const current = activeIndex ?? last
-    if (event.key === 'ArrowLeft') activate(current - 1)
-    if (event.key === 'ArrowRight') activate(current + 1)
-  }
-
   return (
     <div className="chart">
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
         aria-label={`${name}. ${points.map(describe).join(', ')}`}
-        tabIndex={0}
-        onPointerMove={followPointer}
-        onPointerLeave={() => setActiveIndex(undefined)}
-        onFocus={() => activate(last)}
-        onBlur={() => setActiveIndex(undefined)}
-        onKeyDown={followArrows}
+        {...handlers}
       >
         {TICKS.map((tick) => (
           <g key={tick}>

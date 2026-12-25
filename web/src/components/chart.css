@@ -49,3 +49,11 @@
   color: var(--ground);
   pointer-events: none;
 }
+
+.chart-secondary polyline {
+  stroke-dasharray: 6 4;
+}
+
+.chart-bar {
+  fill: var(--ink);
+}

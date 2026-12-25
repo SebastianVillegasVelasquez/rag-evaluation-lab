@@ -12,6 +12,7 @@ export function Header() {
         <NavLink to="/ask">Ask</NavLink>
         <NavLink to="/lab">Lab</NavLink>
         <NavLink to="/ingest">Ingest</NavLink>
+        <NavLink to="/overview">Overview</NavLink>
       </nav>
     </header>
   )
