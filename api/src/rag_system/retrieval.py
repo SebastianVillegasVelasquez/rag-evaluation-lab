@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -8,6 +9,12 @@ from rag_system.chunking import Chunk
 from rag_system.models import Embedder, Reranker
 from rag_system.repository import ChunkRepository
 from rag_system.settings import Settings
+
+
+class RankedChunk(NamedTuple):
+    chunk: Chunk
+    # Relevance according to the reranker, from 0 to 1.
+    score: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,18 +36,20 @@ class Retriever:
         embedding = await asyncio.to_thread(self.embedder.embed_question, question)
         return await self.repository.search(embedding, self.search_limit)
 
-    async def rerank(self, question: str, chunks: Sequence[Chunk]) -> list[Chunk]:
+    async def rerank(self, question: str, chunks: Sequence[Chunk]) -> list[RankedChunk]:
         """Keeps the most relevant chunks, the best one first."""
         if not chunks:
             return []
         texts = [chunk.text for chunk in chunks]
         scores = await asyncio.to_thread(self.reranker.score, question, texts)
-        ranked = sorted(
-            zip(scores, chunks, strict=True), key=lambda pair: pair[0], reverse=True
-        )
+        ranked = [
+            RankedChunk(chunk, float(score))
+            for chunk, score in zip(chunks, scores, strict=True)
+        ]
+        ranked.sort(key=lambda item: item.score, reverse=True)
         if self.min_rerank_score is not None:
-            ranked = [pair for pair in ranked if pair[0] >= self.min_rerank_score]
-        return [chunk for _, chunk in ranked[: self.rerank_limit]]
+            ranked = [item for item in ranked if item.score >= self.min_rerank_score]
+        return ranked[: self.rerank_limit]
 
 
 def build_retriever(

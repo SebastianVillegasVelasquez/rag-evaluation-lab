@@ -4,7 +4,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, StreamingResponse
 from groq import AsyncGroq
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -12,6 +11,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from rag_system.answering import Answerer
 from rag_system.chunking import PRODUCTION
 from rag_system.database import create_tables
+from rag_system.events import AnswerEvent
 from rag_system.query_log import QueryLog
 from rag_system.retrieval import build_retriever
 from rag_system.settings import ApiSettings
@@ -36,16 +36,16 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@router.post(
-    "/ask",
-    response_class=PlainTextResponse,
-    response_description="The answer, streamed as it is generated.",
-)
+@router.post("/ask")
 async def ask(
     body: AskRequest, answerer: Annotated[Answerer, Depends(get_answerer)]
-) -> StreamingResponse:
-    """Answers a question using only the indexed documents."""
-    return StreamingResponse(answerer.answer(body.question), media_type="text/plain")
+) -> AsyncIterator[AnswerEvent]:
+    """Answers a question using only the indexed documents.
+
+    It sends one JSON object per line, as soon as each one is ready.
+    """
+    async for event in answerer.answer(body.question):
+        yield event
 
 
 @asynccontextmanager
@@ -62,6 +62,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             timeout=settings.llm_timeout_seconds,
         ),
         settings.llm_model,
+        PRODUCTION.id,
         on_finished=query_log.record,
     )
     yield

@@ -21,7 +21,8 @@ async def evaluate_retrieval(
     results = []
     for question in questions:
         found = await retriever.search(question.text)
-        reranked = await retriever.rerank(question.text, found)
+        ranked = await retriever.rerank(question.text, found)
+        reranked = [chunk for chunk, _ in ranked]
         results.append(
             QuestionResult(
                 question,

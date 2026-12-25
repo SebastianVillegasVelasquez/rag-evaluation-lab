@@ -25,7 +25,8 @@ def build_retriever(**options):
 )
 async def test_rerank_keeps_the_best(options, expected):
     retriever = build_retriever(**options)
-    assert await retriever.rerank("?", [LOW, HIGH, MEDIUM]) == expected
+    ranked = await retriever.rerank("?", [LOW, HIGH, MEDIUM])
+    assert [chunk for chunk, _ in ranked] == expected
 
 
 async def test_there_is_nothing_to_rerank_without_chunks():

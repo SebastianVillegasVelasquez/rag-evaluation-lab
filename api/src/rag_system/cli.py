@@ -38,9 +38,10 @@ async def search(
     engine: AsyncEngine, settings: Settings, configuration_id: str, question: str
 ) -> None:
     retriever = build_retriever(engine, settings, configuration_id)
-    chunks = await retriever.rerank(question, await retriever.search(question))
-    for chunk in chunks:
-        print(f"--- {chunk.document_id}, character {chunk.start}\n{chunk.text}\n")
+    ranked = await retriever.rerank(question, await retriever.search(question))
+    for chunk, score in ranked:
+        print(f"--- {score:.2f} {chunk.document_id}, character {chunk.start}")
+        print(f"{chunk.text}\n")
 
 
 async def evaluate(

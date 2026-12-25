@@ -1,11 +1,19 @@
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from groq import AsyncGroq
 
-from rag_system.prompt import build_messages
+from rag_system.events import (
+    AnswerEvent,
+    DoneEvent,
+    Fragment,
+    FragmentsEvent,
+    NoAnswerEvent,
+    TextEvent,
+)
+from rag_system.prompt import NO_ANSWER, build_messages
 from rag_system.retrieval import Retriever
 
 
@@ -27,31 +35,80 @@ class Answerer:
     retriever: Retriever
     llm: AsyncGroq
     llm_model: str
+    configuration_id: str
     on_finished: Callable[[QueryOutcome], None]
 
-    async def answer(self, question: str) -> AsyncIterator[str]:
-        """Yields the answer in pieces, as the language model writes it."""
+    async def answer(self, question: str) -> AsyncIterator[AnswerEvent]:
         started_at = time.perf_counter()
         chunk_count = None
         # It only changes if the query ends. When the visitor leaves, it does not.
         status = "cancelled"
         try:
-            found = await self.retriever.search(question)
-            chunks = await self.retriever.rerank(question, found)
-            chunk_count = len(chunks)
+            fragments = await self._find_fragments(question)
+            chunk_count = len(fragments)
+            yield FragmentsEvent(fragments=fragments)
 
-            stream = await self.llm.chat.completions.create(
-                model=self.llm_model,
-                messages=build_messages(question, [chunk.text for chunk in chunks]),
-                stream=True,
-            )
-            async for event in stream:
-                if event.choices and event.choices[0].delta.content:
-                    yield event.choices[0].delta.content
+            async for event in read_answer(self._generate(question, fragments)):
+                yield event
+
             status = "answered"
+            yield DoneEvent(
+                configuration_id=self.configuration_id,
+                latency_ms=elapsed_ms(started_at),
+            )
         except Exception:
             status = "failed"
             raise
         finally:
-            latency_ms = round((time.perf_counter() - started_at) * 1000)
-            self.on_finished(QueryOutcome(status, latency_ms, chunk_count))
+            self.on_finished(QueryOutcome(status, elapsed_ms(started_at), chunk_count))
+
+    async def _find_fragments(self, question: str) -> list[Fragment]:
+        found = await self.retriever.search(question)
+        ranked = await self.retriever.rerank(question, found)
+        return [
+            Fragment(
+                id=f"f{position}",
+                document_id=chunk.document_id,
+                text=chunk.text,
+                score=score,
+            )
+            for position, (chunk, score) in enumerate(ranked, start=1)
+        ]
+
+    async def _generate(
+        self, question: str, fragments: Sequence[Fragment]
+    ) -> AsyncIterator[str]:
+        """Yields the text in pieces, as the language model writes it."""
+        texts = {fragment.id: fragment.text for fragment in fragments}
+        stream = await self.llm.chat.completions.create(
+            model=self.llm_model,
+            messages=build_messages(question, texts),
+            stream=True,
+        )
+        async for part in stream:
+            if part.choices and part.choices[0].delta.content:
+                yield part.choices[0].delta.content
+
+
+async def read_answer(
+    pieces: AsyncIterator[str],
+) -> AsyncIterator[TextEvent | NoAnswerEvent]:
+    """Tells an answer from the mark that means that there is none.
+
+    The mark can arrive in several pieces, so the text waits while it may be one.
+    """
+    waiting = ""
+    async for piece in pieces:
+        waiting += piece
+        if not NO_ANSWER.startswith(waiting.strip()):
+            yield TextEvent(text=waiting)
+            waiting = ""
+
+    if waiting.strip() == NO_ANSWER:
+        yield NoAnswerEvent()
+    elif waiting:
+        yield TextEvent(text=waiting)
+
+
+def elapsed_ms(started_at: float) -> int:
+    return round((time.perf_counter() - started_at) * 1000)

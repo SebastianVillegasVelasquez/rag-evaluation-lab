@@ -2,20 +2,22 @@ from types import SimpleNamespace
 
 import pytest
 
-from rag_system.answering import Answerer
+from rag_system.answering import Answerer, read_answer
 from rag_system.chunking import Chunk
-from rag_system.prompt import NO_CONTEXT
+from rag_system.events import DoneEvent, FragmentsEvent, NoAnswerEvent, TextEvent
+from rag_system.prompt import NO_FRAGMENTS
+from rag_system.retrieval import RankedChunk
 
 
 class FakeRetriever:
     def __init__(self, *texts):
-        self.chunks = [Chunk("a.md", 0, text) for text in texts]
+        self.ranked = [RankedChunk(Chunk("a.md", 0, text), 0.9) for text in texts]
 
     async def search(self, question):
-        return self.chunks
+        return [chunk for chunk, _ in self.ranked]
 
     async def rerank(self, question, chunks):
-        return chunks
+        return self.ranked
 
 
 class FakeLanguageModel:
@@ -26,7 +28,7 @@ class FakeLanguageModel:
         self.chat = SimpleNamespace(completions=self)
 
     async def create(self, model, messages, stream):
-        self.messages = messages
+        self.prompt = messages[-1]["content"]
         return self._stream()
 
     async def _stream(self):
@@ -44,40 +46,62 @@ def outcomes():
 
 
 def build_answerer(outcomes, retriever, llm):
-    return Answerer(retriever, llm, "model", on_finished=outcomes.append)
+    return Answerer(
+        retriever, llm, "model", "recursive-256-20", on_finished=outcomes.append
+    )
 
 
-async def test_the_answer_arrives_in_pieces(outcomes):
-    llm = FakeLanguageModel("Use ", None, "GIN.")
-    answerer = build_answerer(outcomes, FakeRetriever("About GIN", "About B-tree"), llm)
-    assert [piece async for piece in answerer.answer("Which?")] == ["Use ", "GIN."]
+async def test_the_fragments_arrive_before_the_answer(outcomes):
+    llm = FakeLanguageModel("Use ", None, "GIN [f1].")
+    answerer = build_answerer(outcomes, FakeRetriever("About GIN", "About BRIN"), llm)
+    found, *texts, done = [event async for event in answerer.answer("Which?")]
 
-    prompt = llm.messages[-1]["content"]
-    assert "About GIN\n\nAbout B-tree" in prompt
-    assert "Which?" in prompt
-    [outcome] = outcomes
-    assert (outcome.status, outcome.chunk_count) == ("answered", 2)
+    assert isinstance(found, FragmentsEvent)
+    assert [fragment.id for fragment in found.fragments] == ["f1", "f2"]
+    assert texts == [TextEvent(text="Use "), TextEvent(text="GIN [f1].")]
+    assert isinstance(done, DoneEvent)
+    assert "[f1]\nAbout GIN\n\n[f2]\nAbout BRIN" in llm.prompt
+    assert "Which?" in llm.prompt
+    assert [(o.status, o.chunk_count) for o in outcomes] == [("answered", 2)]
 
 
-async def test_the_model_is_told_when_there_is_no_context(outcomes):
-    llm = FakeLanguageModel("Not covered.")
+async def test_the_model_is_told_when_nothing_is_found(outcomes):
+    llm = FakeLanguageModel("NO_ANSWER")
     answerer = build_answerer(outcomes, FakeRetriever(), llm)
-    assert [piece async for piece in answerer.answer("Which?")] == ["Not covered."]
-    assert NO_CONTEXT in llm.messages[-1]["content"]
-    assert outcomes[0].chunk_count == 0
+    events = [event async for event in answerer.answer("Which?")]
+    assert [event.type for event in events] == ["fragments", "no_answer", "done"]
+    assert NO_FRAGMENTS in llm.prompt
 
 
 async def test_a_failure_is_recorded(outcomes):
     llm = FakeLanguageModel("Use ", RuntimeError("no quota"))
     answerer = build_answerer(outcomes, FakeRetriever("About GIN"), llm)
     with pytest.raises(RuntimeError):
-        [piece async for piece in answerer.answer("Which?")]
-    assert outcomes[0].status == "failed"
+        [event async for event in answerer.answer("Which?")]
+    assert [outcome.status for outcome in outcomes] == ["failed"]
 
 
 async def test_a_visitor_who_leaves_is_recorded(outcomes):
-    llm = FakeLanguageModel("Use ", "GIN.")
-    answer = build_answerer(outcomes, FakeRetriever("x"), llm).answer("Which?")
-    assert await anext(answer) == "Use "
-    await answer.aclose()
-    assert outcomes[0].status == "cancelled"
+    answerer = build_answerer(outcomes, FakeRetriever("x"), FakeLanguageModel("Use"))
+    events = answerer.answer("Which?")
+    await anext(events)
+    await events.aclose()
+    assert [outcome.status for outcome in outcomes] == ["cancelled"]
+
+
+@pytest.mark.parametrize(
+    ("pieces", "expected"),
+    [
+        (["NO_", "ANSWER", "\n"], [NoAnswerEvent()]),
+        (["N", "ormal"], [TextEvent(text="Normal")]),
+        (["Yes. ", "NO"], [TextEvent(text="Yes. "), TextEvent(text="NO")]),
+        (["NO_ANSWER", " is a mark"], [TextEvent(text="NO_ANSWER is a mark")]),
+        ([], []),
+    ],
+)
+async def test_the_mark_of_no_answer_can_arrive_in_pieces(pieces, expected):
+    async def stream():
+        for piece in pieces:
+            yield piece
+
+    assert [event async for event in read_answer(stream())] == expected
