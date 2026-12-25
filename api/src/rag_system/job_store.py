@@ -1,6 +1,6 @@
 """The work requested by the operator, which waits in the database for its turn."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -26,8 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from rag_system.database import metadata
 from rag_system.locks import NEW_JOB_LOCK
 
-# An ingestion reads the whole folder, and the other kind a single document.
-JobKind = Literal["ingestion", "document"]
+# An ingestion reads the whole folder, and "document" only one.
+JobKind = Literal["ingestion", "document", "index_check"]
 JobStatus = Literal[
     "queued", "running", "completed", "completed_with_errors", "failed", "cancelled"
 ]
@@ -100,7 +100,10 @@ class JobStore:
         self._engine = engine
 
     async def create(
-        self, kind: JobKind, configuration_ids: Sequence[str], delete_missing: bool
+        self,
+        kind: JobKind,
+        configuration_ids: Sequence[str],
+        delete_missing: bool = False,
     ) -> Job:
         """Adds a job to the queue.
 
@@ -123,9 +126,10 @@ class JobStore:
         jobs = await self._list(select(JOBS).where(JOBS.c.id == job_id))
         return jobs[0] if jobs else None
 
-    async def list_recent(self, limit: int) -> list[Job]:
+    async def list_recent(self, kinds: Collection[JobKind], limit: int) -> list[Job]:
         """The most recent one first."""
-        return await self._list(select(JOBS).order_by(JOBS.c.id.desc()).limit(limit))
+        query = select(JOBS).where(JOBS.c.kind.in_(kinds)).order_by(JOBS.c.id.desc())
+        return await self._list(query.limit(limit))
 
     async def next_queued(self) -> Job | None:
         """The one that has waited the longest."""
