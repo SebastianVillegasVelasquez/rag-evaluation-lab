@@ -1,6 +1,6 @@
 import { parseAnswer } from './citations'
 import type { Conversation } from './conversation'
-import { FragmentCard } from './FragmentCard'
+import { FragmentCard } from '../components/FragmentCard'
 
 type FragmentListProps = {
   conversation: Conversation

@@ -2,7 +2,7 @@ import './Answer.css'
 
 import type { Fragment } from '../api/ask'
 import { parseAnswer } from './citations'
-import { markerColor } from './marker'
+import { markerColor } from '../components/marker'
 
 type AnswerProps = {
   text: string

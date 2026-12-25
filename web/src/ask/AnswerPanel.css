@@ -8,19 +8,6 @@
   margin-top: 12px;
 }
 
-.failure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-}
-
-.failure h2 {
-  margin-bottom: var(--space-1);
-  color: var(--fail);
-}
-
 /* It has the shape of the text that is coming. */
 .placeholder span {
   display: block;

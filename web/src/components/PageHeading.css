@@ -1,0 +1,13 @@
+.page-heading {
+  padding: 40px 0 36px;
+}
+
+.page-heading p {
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 700px) {
+  .page-heading {
+    padding: 28px 0 26px;
+  }
+}

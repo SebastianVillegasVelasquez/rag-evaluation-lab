@@ -2,6 +2,7 @@ import './AskPage.css'
 
 import { useState } from 'react'
 
+import { PageHeading } from '../components/PageHeading'
 import { AnswerPanel } from './AnswerPanel'
 import { FragmentList } from './FragmentList'
 import { QuestionForm } from './QuestionForm'
@@ -30,13 +31,10 @@ export function AskPage() {
 
   return (
     <>
-      <div className="ask-heading">
-        <h1>Ask the PostgreSQL 19 manual</h1>
-        <p className="muted">
-          Every answer cites the fragments it came from. If the manual has no
-          answer, it says so.
-        </p>
-      </div>
+      <PageHeading title="Ask the PostgreSQL 19 manual">
+        Every answer cites the fragments it came from. If the manual has no
+        answer, it says so.
+      </PageHeading>
 
       <QuestionForm
         question={question}

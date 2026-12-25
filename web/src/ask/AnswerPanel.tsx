@@ -1,6 +1,7 @@
 import './AnswerPanel.css'
 
 import { Button } from '../components/Button'
+import { ErrorNotice } from '../components/ErrorNotice'
 import { Answer } from './Answer'
 import type { Conversation } from './conversation'
 
@@ -66,13 +67,12 @@ export function AnswerPanel({
 
     case 'failed':
       return (
-        <div className="failure" role="alert">
-          <div>
-            <h2 className="label">The answer stopped</h2>
-            <p>The server did not finish it. Your question is still here.</p>
-          </div>
-          <Button onClick={onRetry}>Retry question</Button>
-        </div>
+        <ErrorNotice
+          title="The answer stopped"
+          action={<Button onClick={onRetry}>Retry question</Button>}
+        >
+          The server did not finish it. Your question is still here.
+        </ErrorNotice>
       )
   }
 }

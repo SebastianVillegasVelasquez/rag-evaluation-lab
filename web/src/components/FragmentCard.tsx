@@ -5,14 +5,14 @@ import { markerColor } from './marker'
 
 type FragmentCardProps = {
   fragment: Fragment
-  isUnused: boolean
-  isSelected: boolean
+  isUnused?: boolean
+  isSelected?: boolean
 }
 
 export function FragmentCard({
   fragment,
-  isUnused,
-  isSelected,
+  isUnused = false,
+  isSelected = false,
 }: FragmentCardProps) {
   const page = fragment.document_id.replace(/\.md$/, '')
   const classNames = ['fragment']
