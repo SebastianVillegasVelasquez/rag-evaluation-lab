@@ -446,6 +446,297 @@
           }
         }
       }
+    },
+    "/api/v1/uploads": {
+      "post": {
+        "summary": "Upload",
+        "description": "Reads a document without indexing it.",
+        "operationId": "upload_api_v1_uploads_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_api_v1_uploads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/uploads/{draft_id}/chunks": {
+      "get": {
+        "summary": "Preview Chunks",
+        "description": "Shows how a configuration cuts the document.",
+        "operationId": "preview_chunks_api_v1_uploads__draft_id__chunks_get",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "configuration_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Configuration Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{draft_id}/search": {
+      "post": {
+        "summary": "Search Draft",
+        "description": "Searches only in this document.",
+        "operationId": "search_draft_api_v1_uploads__draft_id__search_post",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoundChunk"
+                  },
+                  "title": "Response Search Draft Api V1 Uploads  Draft Id  Search Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{draft_id}/index": {
+      "post": {
+        "summary": "Index Draft",
+        "description": "Adds the document to the folder, and indexes it in the background.",
+        "operationId": "index_draft_api_v1_uploads__draft_id__index_post",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IndexRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{draft_id}": {
+      "delete": {
+        "summary": "Discard Draft",
+        "operationId": "discard_draft_api_v1_uploads__draft_id__delete",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -526,6 +817,21 @@
           "question"
         ],
         "title": "AskRequest"
+      },
+      "Body_upload_api_v1_uploads_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_api_v1_uploads_post"
       },
       "ConfigurationResponse": {
         "properties": {
@@ -626,6 +932,54 @@
           "latency_ms"
         ],
         "title": "DoneEvent"
+      },
+      "DraftResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "character_count": {
+            "type": "integer",
+            "title": "Character Count"
+          },
+          "replaces_existing": {
+            "type": "boolean",
+            "title": "Replaces Existing"
+          },
+          "similar_documents": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarDocument"
+            },
+            "type": "array",
+            "title": "Similar Documents"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "document_id",
+          "character_count",
+          "replaces_existing",
+          "similar_documents",
+          "expires_at"
+        ],
+        "title": "DraftResponse"
       },
       "ErrorEvent": {
         "properties": {
@@ -774,6 +1128,29 @@
         "title": "FolderResponse",
         "description": "The files in the folder of the documents."
       },
+      "FoundChunk": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "text",
+          "score"
+        ],
+        "title": "FoundChunk"
+      },
       "Fragment": {
         "properties": {
           "id": {
@@ -850,6 +1227,29 @@
           "status"
         ],
         "title": "HealthResponse"
+      },
+      "IndexRequest": {
+        "properties": {
+          "configuration_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Configuration Ids"
+          },
+          "replace": {
+            "type": "boolean",
+            "title": "Replace",
+            "description": "Confirms that a document is replaced.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "configuration_ids"
+        ],
+        "title": "IndexRequest"
       },
       "IngestionRequest": {
         "properties": {
@@ -973,7 +1373,10 @@
           },
           "kind": {
             "type": "string",
-            "const": "ingestion",
+            "enum": [
+              "ingestion",
+              "document"
+            ],
             "title": "Kind"
           },
           "status": {
@@ -1141,6 +1544,125 @@
         "type": "object",
         "title": "NoAnswerEvent",
         "description": "Sent instead of the text when the fragments do not have the answer."
+      },
+      "Preview": {
+        "properties": {
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "average_tokens": {
+            "type": "integer",
+            "title": "Average Tokens"
+          },
+          "min_tokens": {
+            "type": "integer",
+            "title": "Min Tokens"
+          },
+          "max_tokens": {
+            "type": "integer",
+            "title": "Max Tokens"
+          },
+          "truncated_count": {
+            "type": "integer",
+            "title": "Truncated Count"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewedChunk"
+            },
+            "type": "array",
+            "title": "Chunks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_count",
+          "average_tokens",
+          "min_tokens",
+          "max_tokens",
+          "truncated_count",
+          "chunks"
+        ],
+        "title": "Preview"
+      },
+      "PreviewedChunk": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "token_count": {
+            "type": "integer",
+            "title": "Token Count"
+          },
+          "overlap": {
+            "type": "integer",
+            "title": "Overlap"
+          },
+          "is_truncated": {
+            "type": "boolean",
+            "title": "Is Truncated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "text",
+          "token_count",
+          "overlap",
+          "is_truncated"
+        ],
+        "title": "PreviewedChunk"
+      },
+      "SearchRequest": {
+        "properties": {
+          "configuration_id": {
+            "type": "string",
+            "title": "Configuration Id"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "\\S",
+            "title": "Question"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "required": [
+          "configuration_id",
+          "question"
+        ],
+        "title": "SearchRequest"
+      },
+      "SimilarDocument": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "similarity": {
+            "type": "number",
+            "title": "Similarity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "similarity"
+        ],
+        "title": "SimilarDocument"
       },
       "TextEvent": {
         "properties": {

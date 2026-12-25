@@ -237,6 +237,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload
+         * @description Reads a document without indexing it.
+         */
+        post: operations["upload_api_v1_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{draft_id}/chunks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Chunks
+         * @description Shows how a configuration cuts the document.
+         */
+        get: operations["preview_chunks_api_v1_uploads__draft_id__chunks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{draft_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Draft
+         * @description Searches only in this document.
+         */
+        post: operations["search_draft_api_v1_uploads__draft_id__search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{draft_id}/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Index Draft
+         * @description Adds the document to the folder, and indexes it in the background.
+         */
+        post: operations["index_draft_api_v1_uploads__draft_id__index_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Discard Draft */
+        delete: operations["discard_draft_api_v1_uploads__draft_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -261,6 +358,14 @@ export interface components {
         AskRequest: {
             /** Question */
             question: string;
+        };
+        /** Body_upload_api_v1_uploads_post */
+        Body_upload_api_v1_uploads_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** ConfigurationResponse */
         ConfigurationResponse: {
@@ -335,6 +440,29 @@ export interface components {
             /** Latency Ms */
             latency_ms: number;
         };
+        /** DraftResponse */
+        DraftResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Document Id */
+            document_id: string;
+            /** Character Count */
+            character_count: number;
+            /** Replaces Existing */
+            replaces_existing: boolean;
+            /** Similar Documents */
+            similar_documents: components["schemas"]["SimilarDocument"][];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /**
          * ErrorEvent
          * @description The answer stops here. The cause is only in the log of the server.
@@ -396,6 +524,15 @@ export interface components {
             /** Unsupported */
             unsupported: string[];
         };
+        /** FoundChunk */
+        FoundChunk: {
+            /** Index */
+            index: number;
+            /** Text */
+            text: string;
+            /** Score */
+            score: number;
+        };
         /**
          * Fragment
          * @description A chunk given to the language model. The answer cites it by its ID.
@@ -430,6 +567,17 @@ export interface components {
         HealthResponse: {
             /** Status */
             status: string;
+        };
+        /** IndexRequest */
+        IndexRequest: {
+            /** Configuration Ids */
+            configuration_ids: string[];
+            /**
+             * Replace
+             * @description Confirms that a document is replaced.
+             * @default false
+             */
+            replace: boolean;
         };
         /** IngestionRequest */
         IngestionRequest: {
@@ -474,9 +622,9 @@ export interface components {
             id: number;
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            kind: "ingestion";
+            kind: "ingestion" | "document";
             /**
              * Status
              * @enum {string}
@@ -536,6 +684,53 @@ export interface components {
              * @constant
              */
             type: "no_answer";
+        };
+        /** Preview */
+        Preview: {
+            /** Chunk Count */
+            chunk_count: number;
+            /** Average Tokens */
+            average_tokens: number;
+            /** Min Tokens */
+            min_tokens: number;
+            /** Max Tokens */
+            max_tokens: number;
+            /** Truncated Count */
+            truncated_count: number;
+            /** Chunks */
+            chunks: components["schemas"]["PreviewedChunk"][];
+        };
+        /** PreviewedChunk */
+        PreviewedChunk: {
+            /** Index */
+            index: number;
+            /** Text */
+            text: string;
+            /** Token Count */
+            token_count: number;
+            /** Overlap */
+            overlap: number;
+            /** Is Truncated */
+            is_truncated: boolean;
+        };
+        /** SearchRequest */
+        SearchRequest: {
+            /** Configuration Id */
+            configuration_id: string;
+            /** Question */
+            question: string;
+            /**
+             * Limit
+             * @default 3
+             */
+            limit: number;
+        };
+        /** SimilarDocument */
+        SimilarDocument: {
+            /** Document Id */
+            document_id: string;
+            /** Similarity */
+            similarity: number;
         };
         /**
          * TextEvent
@@ -922,6 +1117,208 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobResponse"];
                 };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_api_v1_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_api_v1_uploads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftResponse"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_chunks_api_v1_uploads__draft_id__chunks_get: {
+        parameters: {
+            query: {
+                offset?: number;
+                limit?: number;
+                configuration_id: string;
+            };
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_draft_api_v1_uploads__draft_id__search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundChunk"][];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    index_draft_api_v1_uploads__draft_id__index_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndexRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobResponse"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_draft_api_v1_uploads__draft_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description The operator key is missing or wrong */
             401: {

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-SUPPORTED_EXTENSIONS = {".md"}
+from rag_system.readers import READERS
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,25 +33,28 @@ class DocumentFolder:
         for path in sorted(self.path.rglob("*")):
             if not path.is_file() or path.name.startswith((".", "~$")):
                 continue
-            is_supported = path.suffix.lower() in SUPPORTED_EXTENSIONS
+            is_supported = path.suffix.lower() in READERS
             ids = supported if is_supported else unsupported
             ids.append(path.relative_to(self.path).as_posix())
         return supported, unsupported
 
     def read(self, document_id: str) -> Document:
-        """Reads one of the supported documents.
+        """Extracts the text of a document.
 
         Raises:
-            DocumentError: If it is missing, damaged or empty.
+            DocumentError: If it is missing, damaged, empty or of another format.
         """
+        path = self.path / document_id
+        extension = path.suffix.lower()
+        if extension not in READERS:
+            raise DocumentError("unsupported_format", f"{extension} is not supported")
+        if not path.is_file():
+            raise DocumentError("missing_file", "The file is not there")
         try:
-            # Reading as text turns any line ending into \n, which keeps the
-            # positions of the evidence valid on every system.
-            text = (self.path / document_id).read_text(encoding="utf-8")
-        except FileNotFoundError as error:
-            raise DocumentError("missing_file", "The file is not there") from error
-        except UnicodeDecodeError as error:
-            raise DocumentError("unreadable", "The file is not valid UTF-8") from error
+            text = READERS[extension](path)
+        except Exception as error:
+            # Each library fails in its own way with a damaged file.
+            raise DocumentError("unreadable", "The file cannot be read") from error
         if not text.strip():
             raise DocumentError("without_text", "The file has no text")
         return Document(document_id, text)

@@ -44,9 +44,13 @@ class FakeEmbedder:
     """Texts about cats point one way, and the rest point another way."""
 
     name = "fake"
+    max_tokens = 40
 
     def __init__(self):
         self.embedded_texts = []
+
+    def count_tokens(self, texts):
+        return [len(text.split()) for text in texts]
 
     def embed_passages(self, texts):
         self.embedded_texts += texts

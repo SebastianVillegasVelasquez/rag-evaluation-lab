@@ -12,6 +12,7 @@ from rag_system.answering import Answerer
 from rag_system.chunking import PRODUCTION
 from rag_system.database import create_tables
 from rag_system.documents import DocumentFolder
+from rag_system.drafts import DraftStore
 from rag_system.evaluation_store import EvaluationStore
 from rag_system.events import AnswerEvent
 from rag_system.ingestion_job import IngestionJobHandler
@@ -23,6 +24,7 @@ from rag_system.operation import router as operation_router
 from rag_system.query_log import QueryLog
 from rag_system.retrieval import build_retriever
 from rag_system.settings import ApiSettings
+from rag_system.uploads import router as uploads_router
 
 router = APIRouter(prefix="/api/v1")
 
@@ -74,8 +76,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         PRODUCTION.id,
         on_finished=query_log.record,
     )
+    app.state.engine = engine
+    app.state.embedder = retriever.embedder
     app.state.evaluation_store = EvaluationStore(engine)
     app.state.document_folder = DocumentFolder(settings.corpus_dir)
+    app.state.drafts = DraftStore(settings.drafts_dir)
     app.state.jobs = JobStore(engine)
     app.state.job_documents = JobDocumentStore(engine)
     ingestion = IngestionJobHandler(
@@ -108,4 +113,5 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(lab_router)
     app.include_router(operation_router)
+    app.include_router(uploads_router)
     return app

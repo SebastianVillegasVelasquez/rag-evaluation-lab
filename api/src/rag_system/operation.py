@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field
 
 from rag_system.chunking import CONFIGURATIONS
 from rag_system.documents import DocumentFolder
@@ -26,6 +26,17 @@ router = APIRouter(
 )
 
 
+def check_configurations(ids: list[str]) -> list[str]:
+    if unknown := sorted(set(ids) - CONFIGURATIONS.keys()):
+        raise ValueError(f"Unknown configurations: {', '.join(unknown)}")
+    return list(dict.fromkeys(ids))
+
+
+ConfigurationIds = Annotated[
+    list[str], Field(min_length=1), AfterValidator(check_configurations)
+]
+
+
 class FolderResponse(BaseModel):
     """The files in the folder of the documents."""
 
@@ -34,18 +45,11 @@ class FolderResponse(BaseModel):
 
 
 class IngestionRequest(BaseModel):
-    configuration_ids: list[str] = Field(min_length=1)
+    configuration_ids: ConfigurationIds
     delete_missing: bool = Field(
         default=False,
         description="Remove from the index the documents that left the folder.",
     )
-
-    @field_validator("configuration_ids")
-    @classmethod
-    def check_configurations(cls, ids: list[str]) -> list[str]:
-        if unknown := sorted(set(ids) - CONFIGURATIONS.keys()):
-            raise ValueError(f"Unknown configurations: {', '.join(unknown)}")
-        return list(dict.fromkeys(ids))
 
 
 class JobResponse(BaseModel):

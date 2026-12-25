@@ -95,6 +95,13 @@ It asks for the operator key, which is `RAG_OPERATOR_KEY` in `.env`.
 - A document that fails does not stop the rest, and the job says why it failed.
 - Two processes never change the index at the same time.
 
+### Try a document before indexing it
+
+The API accepts one `.md`, `.docx` or `.pdf` file of up to 20 MB. It shows how each
+configuration cuts it and searches only in it. Nothing is indexed until the operator
+confirms it, and what is not confirmed expires after 24 hours. A scanned PDF has no text,
+so it is rejected.
+
 ### Measure the answers
 
 `rag evaluate` only measures the search. This command also answers the 30 questions, and

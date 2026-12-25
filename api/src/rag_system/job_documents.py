@@ -7,7 +7,7 @@ from typing import Literal
 
 from sqlalchemy import Column, ForeignKey, Integer, Table, Text, func, insert, select
 from sqlalchemy import update as update_table
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from rag_system.database import metadata
 
@@ -57,15 +57,21 @@ class DocumentCounts:
     deleted: int = 0
 
 
+async def insert_documents(
+    connection: AsyncConnection, documents: Sequence[JobDocument]
+) -> None:
+    await connection.execute(
+        insert(JOB_DOCUMENTS), [asdict(document) for document in documents]
+    )
+
+
 class JobDocumentStore:
     def __init__(self, engine: AsyncEngine) -> None:
         self._engine = engine
 
     async def add(self, documents: Sequence[JobDocument]) -> None:
         async with self._engine.begin() as connection:
-            await connection.execute(
-                insert(JOB_DOCUMENTS), [asdict(document) for document in documents]
-            )
+            await insert_documents(connection, documents)
 
     async def update(self, document: JobDocument) -> None:
         columns = JOB_DOCUMENTS.c
