@@ -15,7 +15,7 @@ answers.**
 
 ### Goals
 
-- Answer questions using only the indexed documents.
+- Answer questions using only the indexed documents, and cite the passages used.
 - Compare chunking configurations with the same questions and the same metrics.
 - Operate the index: ingest, review a document before indexing it, detect drift.
 - Keep the history, so an improvement or a regression is visible.
@@ -56,8 +56,9 @@ It suits the project because the answers are precise and can be verified.
 2. **Search** the closest chunks by cosine distance.
 3. **Rerank** those candidates with a cross-encoder, which reads the question and
    the chunk together, and keep the best ones.
-4. **Answer** with a language model that receives only those chunks. The answer
-   is streamed.
+4. **Answer** with a language model that receives only those chunks, and cites the
+   one that supports each sentence. The chunks are sent first, and then the answer
+   as it is written.
 
 Values: 5 candidates, 3 chunks after reranking. A minimum reranker score can be
 set, and there is none by default. When no chunk is left, the model is told that
@@ -169,7 +170,7 @@ section.
 | Page | Content | Access |
 |---|---|---|
 | Landing | What it is, an interactive view of chunking, the path of a question, results, engineering decisions, architecture | Public |
-| Ask | Question and streamed answer | Public |
+| Ask | Question, streamed answer with citations, chunks with document and score | Public |
 | Lab | Configurations against thresholds, trend, worst answers first | Public to read |
 | Ingest | Jobs, progress, errors per document, single document | Operator |
 | Overview | Queries, latency, last evaluation, index health | Operator |
@@ -230,7 +231,7 @@ Each step ends with something that works and can be shown.
 
 1. **Retrieval:** corpus, ingestion of one configuration, search and reranking from
    the command line. Done when Hit@k and MRR are printed for the golden set.
-2. **Ask:** API and page with streamed answer.
+2. **Ask:** API and page with streamed answer and citations.
 3. **Lab:** all the configurations, answer metrics, verdict and history.
 4. **Operation:** jobs, single document, index health and overview.
 5. **Presentation:** landing with real results, README, decisions and video.

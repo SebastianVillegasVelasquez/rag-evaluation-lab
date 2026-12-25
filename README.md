@@ -4,9 +4,8 @@ Answers questions about technical documents, and **measures how well it does it*
 
 It compares eight ways of cutting the documents with the same questions.
 
-> **Work in progress.** The search, its measurement and the API that answers work.
-> The laboratory and the web interface come next: see
-> [the specification](docs/spec.md).
+> **Work in progress.** The search, its measurement and the page to ask questions
+> work. The laboratory comes next: see [the specification](docs/spec.md).
 
 ## How it works
 
@@ -16,8 +15,8 @@ It compares eight ways of cutting the documents with the same questions.
 3. **Search.** A question finds the 5 closest chunks.
 4. **Rerank.** A second local model reads the question with each of them, and keeps
    the best 3.
-5. **Answer.** A language model hosted by Groq answers using only those 3 chunks. The
-   answer is sent as it is written.
+5. **Answer.** A language model hosted by Groq answers using only those 3 chunks, and
+   cites the one that supports each sentence. The answer is sent as it is written.
 
 The documents are 24 pages of the PostgreSQL 19 manual.
 
@@ -63,9 +62,9 @@ uv run rag evaluate
 These commands use the production configuration. To use another one:
 `uv run rag --configuration simple-512-50 ingest`.
 
-### The API
+### Ask questions
 
-It needs a key of [Groq](https://console.groq.com). Copy `.env.example` to `.env`, fill
+The API needs a key of [Groq](https://console.groq.com). Copy `.env.example` to `.env`, fill
 it in, and run:
 
 ```sh
@@ -73,15 +72,17 @@ cd api
 uv run uvicorn --factory rag_system.api:create_app
 ```
 
-It takes about a minute to load the models. Then:
+It takes about a minute to load the models. Its documentation is at
+<http://localhost:8000/api/v1/docs>.
+
+In another terminal, run the web, which needs Node.js 24 and [pnpm](https://pnpm.io),
+and open <http://localhost:5173>:
 
 ```sh
-curl -N http://localhost:8000/api/v1/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "Can a hash index speed up a range query?"}'
+cd web
+pnpm install
+pnpm dev
 ```
-
-The documentation of the API is at <http://localhost:8000/api/v1/docs>.
 
 ### Tests
 
@@ -92,9 +93,16 @@ uv run pytest                          # needs the database
 uv run pytest -m "not integration"     # does not
 ```
 
+```sh
+cd web
+pnpm lint
+pnpm test
+pnpm build
+```
+
 ## Reading the code
 
-Everything is in [`api/src/rag_system`](api/src/rag_system), in the order in which a
+The API is in [`api/src/rag_system`](api/src/rag_system), in the order in which a
 document and a question go through it:
 
 | Module | What it does |
@@ -107,6 +115,7 @@ document and a question go through it:
 | `ingestion.py` | Indexes only what is new or modified |
 | `retrieval.py` | Searches and reranks |
 | `prompt.py` | Defines the instructions for the language model |
+| `events.py` | Defines what the API sends while it answers |
 | `answering.py` | Generates the answer |
 | `query_log.py` | Stores how every query went |
 | `api.py` | The HTTP API |
@@ -114,6 +123,19 @@ document and a question go through it:
 | `metrics.py` | Computes hit@k and MRR |
 | `evaluation.py` | Runs every question through the search and the reranker |
 | `cli.py` | The `rag` command |
+
+The page to ask questions is in [`web/src/ask`](web/src/ask):
+
+| Module | What it does |
+|---|---|
+| `AskPage.tsx` | Puts the parts of the page together |
+| `useConversation.ts` | Sends a question and receives its answer |
+| `conversation.ts` | Decides how each event changes what is shown |
+| `citations.ts` | Finds which sentences cite a fragment |
+
+The web generates its types from [the contract of the API](api/openapi.json). After
+changing the API, run `uv run python -m rag_system.export_openapi` in `api` and
+`pnpm generate-types` in `web`.
 
 ## Decisions
 
