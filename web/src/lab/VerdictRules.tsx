@@ -1,6 +1,6 @@
 import './VerdictRules.css'
 
-import { Status } from './Status'
+import { Status } from '../components/Status'
 
 export function VerdictRules() {
   return (

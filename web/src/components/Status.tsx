@@ -38,13 +38,19 @@ const NAMES: Record<Kind, string> = {
   running: 'Running',
 }
 
-export function Status({ kind }: { kind: Kind }) {
+type StatusProps = {
+  kind: Kind
+  /** Instead of the usual word for this kind. */
+  name?: string
+}
+
+export function Status({ kind, name = NAMES[kind] }: StatusProps) {
   return (
     <span className={`status status-${kind} label`}>
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
         {ICONS[kind]}
       </svg>
-      {NAMES[kind]}
+      {name}
     </span>
   )
 }

@@ -1,6 +1,6 @@
 import type { Evaluation } from '../api/lab'
 import { formatMargin, isBelowThreshold, METRIC_NAMES } from './format'
-import { Status } from './Status'
+import { Status } from '../components/Status'
 
 /** The verdict of an evaluation and the metrics that explain it. */
 export function VerdictCause({ evaluation }: { evaluation: Evaluation }) {

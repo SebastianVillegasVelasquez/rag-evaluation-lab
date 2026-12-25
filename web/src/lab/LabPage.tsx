@@ -11,9 +11,10 @@ import {
 import { Button } from '../components/Button'
 import { ErrorNotice } from '../components/ErrorNotice'
 import { PageHeading } from '../components/PageHeading'
+import { Section } from '../components/Section'
 import { ConfigurationTable } from './ConfigurationTable'
 import { areComparable, buildRows, findHistory } from './evaluations'
-import { formatDate } from './format'
+import { formatDate } from '../format'
 import { History } from './History'
 import { StoppedNotice } from './StoppedNotice'
 import { VerdictRules } from './VerdictRules'
@@ -109,19 +110,25 @@ function Results({ configurations, evaluations }: ResultsProps) {
 
       {selected && (
         <>
-          <section className="lab-section">
-            <h2>
-              Scores of <Id evaluation={selected} /> over time
-            </h2>
+          <Section
+            title={
+              <>
+                Scores of <Id evaluation={selected} /> over time
+              </>
+            }
+          >
             <History evaluations={findHistory(selected, evaluations)} />
-          </section>
-          <section className="lab-section">
-            <h2>
-              Worst answers of <Id evaluation={selected} />
-            </h2>
+          </Section>
+          <Section
+            title={
+              <>
+                Worst answers of <Id evaluation={selected} />
+              </>
+            }
+          >
             {/* The key starts again from the worst one. */}
             <WorstAnswers key={selected.id} evaluation={selected} />
-          </section>
+          </Section>
         </>
       )}
     </>

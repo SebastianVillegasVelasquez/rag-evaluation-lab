@@ -19,9 +19,3 @@ export function formatScore(score: number | null): string {
 export function formatMargin(margin: number): string {
   return `${margin < 0 ? '−' : '+'}${Math.abs(margin).toFixed(2)}`
 }
-
-const DATE = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
-
-export function formatDate(date: string): string {
-  return DATE.format(new Date(date))
-}

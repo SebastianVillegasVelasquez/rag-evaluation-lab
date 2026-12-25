@@ -5,7 +5,7 @@ import type { Row } from './evaluations'
 import { formatScore, METRIC_NAMES } from './format'
 import { Score } from './Score'
 import { SplitRuler } from './SplitRuler'
-import { Status } from './Status'
+import { Status } from '../components/Status'
 import { VerdictCause } from './VerdictCause'
 
 type ConfigurationTableProps = {
