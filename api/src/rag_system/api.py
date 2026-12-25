@@ -11,9 +11,15 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from rag_system.answering import Answerer
 from rag_system.chunking import PRODUCTION
 from rag_system.database import create_tables
+from rag_system.documents import DocumentFolder
 from rag_system.evaluation_store import EvaluationStore
 from rag_system.events import AnswerEvent
+from rag_system.ingestion_job import IngestionJobHandler
+from rag_system.job_documents import JobDocumentStore
+from rag_system.job_runner import JobRunner
+from rag_system.job_store import JobStore
 from rag_system.lab import router as lab_router
+from rag_system.operation import router as operation_router
 from rag_system.query_log import QueryLog
 from rag_system.retrieval import build_retriever
 from rag_system.settings import ApiSettings
@@ -57,8 +63,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     engine = create_async_engine(settings.database_url)
     await create_tables(engine)
     query_log = QueryLog(engine)
+    retriever = build_retriever(engine, settings, PRODUCTION.id)
     app.state.answerer = Answerer(
-        build_retriever(engine, settings, PRODUCTION.id),
+        retriever,
         AsyncGroq(
             api_key=settings.llm_key.get_secret_value(),
             timeout=settings.llm_timeout_seconds,
@@ -68,7 +75,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         on_finished=query_log.record,
     )
     app.state.evaluation_store = EvaluationStore(engine)
+    app.state.document_folder = DocumentFolder(settings.corpus_dir)
+    app.state.jobs = JobStore(engine)
+    app.state.job_documents = JobDocumentStore(engine)
+    ingestion = IngestionJobHandler(
+        engine, app.state.document_folder, retriever.embedder, app.state.job_documents
+    )
+    runner = JobRunner(engine, app.state.jobs, ingestion.run)
+    runner.start()
     yield
+    await runner.stop()
     await query_log.flush()
     await engine.dispose()
 
@@ -91,4 +107,5 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
     )
     app.include_router(router)
     app.include_router(lab_router)
+    app.include_router(operation_router)
     return app

@@ -38,3 +38,5 @@ class AnswerSettings(Settings):
 class ApiSettings(AnswerSettings):
     # Address of the web interface, which calls the API from the browser.
     allowed_origin: str = "http://localhost:5173"
+    # Protects what changes the index. Without a key, nobody can do it.
+    operator_key: SecretStr = SecretStr("")
