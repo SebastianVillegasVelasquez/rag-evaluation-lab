@@ -97,7 +97,7 @@ It asks for the operator key, which is `RAG_OPERATOR_KEY` in `.env`.
 
 ### Try a document before indexing it
 
-The API accepts one `.md`, `.docx` or `.pdf` file of up to 20 MB. It shows how each
+The Ingest page accepts one `.md`, `.docx` or `.pdf` file of up to 20 MB. It shows how each
 configuration cuts it and searches only in it. Nothing is indexed until the operator
 confirms it, and what is not confirmed expires after 24 hours. A scanned PDF has no text,
 so it is rejected.

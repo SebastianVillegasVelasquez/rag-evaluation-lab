@@ -20,7 +20,8 @@ export function describeJob(job: Job): string {
     case 'completed_with_errors':
       return `${changed - failed} of ${changed} changes done, ${failed} failed`
     case 'completed':
-      return changed ? `All ${changed} changes done` : 'Nothing had changed'
+      if (!changed) return 'Nothing had changed'
+      return changed === 1 ? '1 change done' : `All ${changed} changes done`
   }
 }
 

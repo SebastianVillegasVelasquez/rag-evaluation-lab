@@ -1,0 +1,14 @@
+.configuration-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 var(--space-4);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.configuration-picker legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}

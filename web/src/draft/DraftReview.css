@@ -1,0 +1,42 @@
+.draft-header,
+.draft-cut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.draft-header .code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.draft-similar {
+  margin-top: var(--space-2);
+  color: var(--review);
+}
+
+.draft-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 472px);
+  gap: var(--space-5) 56px;
+  margin-top: 26px;
+}
+
+.draft-note {
+  margin-top: var(--space-2);
+}
+
+.draft-cut select {
+  padding: 6px 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: inherit;
+}
+
+@media (max-width: 900px) {
+  .draft-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,16 @@
+.index-form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.index-form .configuration-picker {
+  grid-template-columns: auto auto;
+}
+
+@media (max-width: 700px) {
+  .index-form .configuration-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

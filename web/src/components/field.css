@@ -1,0 +1,34 @@
+/* A field with its button at the side, and its error below. */
+.field-row {
+  display: flex;
+  gap: 12px;
+  margin-top: var(--space-2);
+}
+
+.field-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+}
+
+.field-row input:hover {
+  border-color: var(--ink);
+}
+
+.field-row input:focus-visible {
+  outline-offset: 0;
+}
+
+.field-row input[aria-invalid='true'] {
+  border-color: var(--fail);
+}
+
+.field-error {
+  margin-top: var(--space-2);
+  color: var(--fail);
+}
