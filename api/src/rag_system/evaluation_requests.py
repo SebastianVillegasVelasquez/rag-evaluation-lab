@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from rag_system.answer_evaluation import build_setup
-from rag_system.evaluation_store import Evaluation, EvaluationStore
+from rag_system.evaluation_store import ContextJudge, Evaluation, EvaluationStore
 from rag_system.golden_set import load_questions
 from rag_system.job_store import JobConflictError
 from rag_system.lab import EvaluationResponse, Store, describe_evaluation
@@ -26,6 +26,9 @@ class EvaluationRequest(BaseModel):
     configuration_ids: ConfigurationIds
     question_limit: int | None = Field(
         default=None, ge=1, description="Only the first questions, to save quota."
+    )
+    context_judge: ContextJudge = Field(
+        default="llm", description="The ranges spend less quota."
     )
 
 
@@ -60,7 +63,9 @@ async def start_evaluations(
     try:
         evaluation_ids = await store.enqueue(
             [
-                build_setup(settings, configuration_id, len(questions))
+                build_setup(
+                    settings, configuration_id, len(questions), body.context_judge
+                )
                 for configuration_id in body.configuration_ids
             ]
         )
@@ -87,7 +92,10 @@ async def retry_evaluation(
 ) -> EvaluationResponse:
     """Repeats only the questions that are missing a score."""
     setup = evaluation.setup
-    if setup != build_setup(settings, setup.configuration_id, setup.question_count):
+    current = build_setup(
+        settings, setup.configuration_id, setup.question_count, setup.context_judge
+    )
+    if current != setup:
         raise HTTPException(409, "The questions or the models changed. Start a new one")
     try:
         await store.retry(evaluation.id)

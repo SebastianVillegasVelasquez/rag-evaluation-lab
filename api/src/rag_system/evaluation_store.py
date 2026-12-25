@@ -37,6 +37,9 @@ from rag_system.verdict import THRESHOLDS, Scores
 # Incomplete means that every question was answered, but a score is missing.
 Status = Literal["queued", "running", "completed", "incomplete", "failed", "cancelled"]
 FailureReason = Literal["llm_quota", "setup_changed", "interrupted", "internal"]
+# Who scores the two metrics of the context: the language model, or the positions of
+# the chunks. The language model always scores the two of the answer.
+ContextJudge = Literal["llm", "ranges"]
 
 EVALUATIONS = Table(
     "evaluations",
@@ -59,6 +62,7 @@ EVALUATIONS = Table(
     Column("search_limit", Integer, nullable=False),
     Column("rerank_limit", Integer, nullable=False),
     Column("min_rerank_score", Float),
+    Column("context_judge", Text, nullable=False, server_default="llm"),
 )
 
 EVALUATED_ANSWERS = Table(
@@ -86,13 +90,14 @@ class Setup:
     configuration_id: str
     golden_set_version: str
     question_count: int
-    # It writes the answers and also judges them.
+    # It writes the answers and also judges them, except what the ranges do.
     llm_model: str
     embedding_model: str
     reranker_model: str
     search_limit: int
     rerank_limit: int
     min_rerank_score: float | None
+    context_judge: ContextJudge
 
 
 @dataclass(frozen=True, slots=True)

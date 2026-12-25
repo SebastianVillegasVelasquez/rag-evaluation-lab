@@ -8,9 +8,18 @@ from typing import TYPE_CHECKING
 from groq import RateLimitError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from rag_system.answer_evaluation import AnswerEvaluator, build_llm, build_setup
-from rag_system.evaluation_store import Evaluation, EvaluationStore, Status
-from rag_system.golden_set import load_questions
+from rag_system.answer_evaluation import (
+    AnswerEvaluator,
+    build_llm,
+    build_setup,
+    select_questions,
+)
+from rag_system.evaluation_store import (
+    ContextJudge,
+    Evaluation,
+    EvaluationStore,
+    Status,
+)
 from rag_system.job_store import JobError
 from rag_system.models import Embedder
 from rag_system.repository import ChunkRepository
@@ -21,11 +30,13 @@ if TYPE_CHECKING:
     from rag_system.judge import Judge
 
 
-def load_judge(settings: AnswerSettings, embedder: Embedder) -> "Judge":
+def load_judge(
+    settings: AnswerSettings, embedder: Embedder, context_judge: ContextJudge
+) -> "Judge":
     # RAGAS takes long to load, so the API does not do it until it is needed.
     from rag_system.judge import build_judge
 
-    return build_judge(build_llm(settings), settings.llm_model, embedder)
+    return build_judge(build_llm(settings), settings.llm_model, embedder, context_judge)
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,7 +46,7 @@ class EvaluationJobHandler:
     # The one of production, which already has the models loaded.
     retriever: Retriever
     store: EvaluationStore
-    load_judge: Callable[[AnswerSettings, Embedder], "Judge"]
+    load_judge: Callable[[AnswerSettings, Embedder, ContextJudge], "Judge"]
 
     async def run(self, evaluation: Evaluation) -> Status:
         """Evaluates the questions that are not complete yet.
@@ -44,8 +55,12 @@ class EvaluationJobHandler:
             JobError: If the setup changed, or the quota of the model ran out.
         """
         setup = evaluation.setup
-        questions = load_questions(self.settings.golden_set)[: setup.question_count]
-        current = build_setup(self.settings, setup.configuration_id, len(questions))
+        questions = select_questions(
+            self.settings, setup.context_judge, setup.question_count
+        )
+        current = build_setup(
+            self.settings, setup.configuration_id, len(questions), setup.context_judge
+        )
         if current != setup:
             raise JobError("setup_changed", f"The setup is now {current}")
 
@@ -57,7 +72,10 @@ class EvaluationJobHandler:
             build_llm(self.settings),
             self.settings.llm_model,
             await asyncio.to_thread(
-                self.load_judge, self.settings, self.retriever.embedder
+                self.load_judge,
+                self.settings,
+                self.retriever.embedder,
+                setup.context_judge,
             ),
             self.store,
         )

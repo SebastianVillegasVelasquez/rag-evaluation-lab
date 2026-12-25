@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from rag_system.answer_evaluation import LLM_CALLS_PER_QUESTION
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.evaluation_store import (
+    ContextJudge,
     Evaluation,
     EvaluationStore,
     FailureReason,
@@ -37,10 +38,17 @@ class ConfigurationResponse(BaseModel):
     is_production: bool
 
 
+class CallsResponse(BaseModel):
+    llm: int
+    ranges: int
+
+
 class GoldenSetResponse(BaseModel):
     version: str
     question_count: int
-    llm_calls_per_question: int = Field(description="Approximate.")
+    llm_calls_per_question: CallsResponse = Field(
+        description="Approximate, by who judges the context."
+    )
 
 
 class MetricResponse(BaseModel):
@@ -65,6 +73,9 @@ class EvaluationResponse(BaseModel):
     question_count: int
     answered_count: int
     llm_model: str
+    context_judge: ContextJudge = Field(
+        description="Who scores the precision and the recall of the context."
+    )
     metrics: list[MetricResponse] = Field(description="Averages of the answers.")
     verdict: Verdict | None = Field(description="Null if it has not finished.")
 
@@ -105,7 +116,7 @@ async def describe_golden_set(request: Request) -> GoldenSetResponse:
     return GoldenSetResponse(
         version=golden_set_version(path),
         question_count=len(load_questions(path)),
-        llm_calls_per_question=LLM_CALLS_PER_QUESTION,
+        llm_calls_per_question=CallsResponse(**LLM_CALLS_PER_QUESTION),
     )
 
 
@@ -157,6 +168,7 @@ def describe_evaluation(
         question_count=evaluation.setup.question_count,
         answered_count=len(answers),
         llm_model=evaluation.setup.llm_model,
+        context_judge=evaluation.setup.context_judge,
         metrics=describe_scores(averages),
         verdict=decide(averages) if has_finished else None,
     )

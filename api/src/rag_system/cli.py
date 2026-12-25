@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import sys
 from collections.abc import Sequence
+from typing import get_args
 
 from groq import RateLimitError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -11,16 +12,18 @@ from rag_system.answer_evaluation import (
     AnswerEvaluator,
     build_llm,
     build_setup,
+    select_questions,
 )
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.database import create_tables
 from rag_system.documents import DocumentError, load_documents
-from rag_system.evaluation_store import EvaluatedAnswer, EvaluationStore, Setup
-from rag_system.golden_set import (
-    GoldenSetError,
-    load_golden_set,
-    load_questions,
+from rag_system.evaluation_store import (
+    ContextJudge,
+    EvaluatedAnswer,
+    EvaluationStore,
+    Setup,
 )
+from rag_system.golden_set import GoldenSetError, load_golden_set
 from rag_system.ingestion import ingest_documents
 from rag_system.judge import build_judge
 from rag_system.locks import INDEX_LOCK, hold_lock
@@ -84,19 +87,21 @@ async def evaluate_answers(
     engine: AsyncEngine,
     settings: AnswerSettings,
     configuration_id: str,
+    context_judge: ContextJudge,
     limit: int | None,
     resume_id: int | None,
 ) -> None:
-    questions = load_questions(settings.golden_set)[:limit]
+    questions = select_questions(settings, context_judge, limit)
     store = EvaluationStore(engine)
-    setup = build_setup(settings, configuration_id, len(questions))
+    setup = build_setup(settings, configuration_id, len(questions), context_judge)
     evaluation_id = await open_evaluation(store, setup, resume_id)
     print(f"Evaluation {evaluation_id} of {configuration_id}")
-    print(f"About {LLM_CALLS_PER_QUESTION} model calls for each question\n")
+    calls = LLM_CALLS_PER_QUESTION[context_judge]
+    print(f"About {calls} model calls for each question\n")
 
     retriever = build_retriever(engine, settings, configuration_id)
     llm = build_llm(settings)
-    judge = build_judge(llm, settings.llm_model, retriever.embedder)
+    judge = build_judge(llm, settings.llm_model, retriever.embedder, context_judge)
     evaluator = AnswerEvaluator(retriever, llm, settings.llm_model, judge, store)
 
     print("faith.  relev.  prec.  recall  question")
@@ -184,6 +189,12 @@ def parse_arguments() -> argparse.Namespace:
         "evaluate-answers", help="measure the answers, with a language model as judge"
     )
     answers_command.add_argument(
+        "--context-judge",
+        choices=get_args(ContextJudge),
+        default="llm",
+        help="who scores the context: the language model, or the ranges of the chunks",
+    )
+    answers_command.add_argument(
         "--limit", type=int, help="only the first questions, to save quota"
     )
     answers_command.add_argument(
@@ -212,6 +223,7 @@ async def run(arguments: argparse.Namespace) -> None:
                     engine,
                     AnswerSettings(),
                     configuration_id,
+                    arguments.context_judge,
                     arguments.limit,
                     arguments.resume,
                 )

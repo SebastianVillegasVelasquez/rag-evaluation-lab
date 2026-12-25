@@ -16,7 +16,7 @@ from rag_system.events import (
     TextEvent,
 )
 from rag_system.prompt import NO_ANSWER, build_messages
-from rag_system.retrieval import Retriever
+from rag_system.retrieval import RankedChunk, Retriever
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,7 @@ class Answerer:
         # It only changes if the query ends. When the visitor leaves, it does not.
         status = "cancelled"
         try:
-            fragments = await find_fragments(self.retriever, question)
+            fragments = name_fragments(await find_chunks(self.retriever, question))
             chunk_count = len(fragments)
             yield FragmentsEvent(fragments=fragments)
 
@@ -69,8 +69,12 @@ class Answerer:
             self.on_finished(QueryOutcome(status, elapsed_ms(started_at), chunk_count))
 
 
-async def find_fragments(retriever: Retriever, question: str) -> list[Fragment]:
-    ranked = await retriever.rerank(question, await retriever.search(question))
+async def find_chunks(retriever: Retriever, question: str) -> list[RankedChunk]:
+    return await retriever.rerank(question, await retriever.search(question))
+
+
+def name_fragments(ranked: Sequence[RankedChunk]) -> list[Fragment]:
+    """Gives each chunk the ID that the answer uses to cite it."""
     return [
         Fragment(
             id=f"f{position}",

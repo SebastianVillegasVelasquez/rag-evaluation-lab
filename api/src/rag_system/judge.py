@@ -1,4 +1,7 @@
-"""Scores answers with RAGAS, where a language model acts as the judge."""
+"""Scores answers with RAGAS, where a language model acts as the judge.
+
+The context can also be judged with positions, which spends no quota.
+"""
 
 import asyncio
 import math
@@ -17,7 +20,11 @@ from ragas.metrics.collections import (
     Faithfulness,
 )
 
+from rag_system.chunking import Chunk
+from rag_system.evaluation_store import ContextJudge
+from rag_system.golden_set import Question
 from rag_system.models import Embedder
+from rag_system.range_judge import score_context
 from rag_system.verdict import Metric, Scores
 
 
@@ -47,36 +54,46 @@ class RagasEmbedder(BaseRagasEmbedding):
 
 
 class Judge:
-    def __init__(self, metrics: Mapping[Metric, RagasMetric]) -> None:
+    def __init__(
+        self, metrics: Mapping[Metric, RagasMetric], context_judge: ContextJudge
+    ) -> None:
         self._metrics = metrics
+        self._context_judge = context_judge
 
     async def score(
-        self, question: str, answer: str, contexts: Sequence[str], reference: str
+        self, question: Question, answer: str, chunks: Sequence[Chunk]
     ) -> Judgement:
         """Measures one metric at a time. If one fails, the others are kept."""
         response = {"response": answer}
-        context = {"retrieved_contexts": list(contexts)}
+        context = {"retrieved_contexts": [chunk.text for chunk in chunks]}
+        reference = {"reference": question.reference}
         arguments = {
             "faithfulness": response | context,
             "answer_relevancy": response,
-            "context_precision": {"reference": reference} | context,
-            "context_recall": {"reference": reference} | context,
+            "context_precision": reference | context,
+            "context_recall": reference | context,
         }
         scores = {}
         errors = []
         for name, metric in self._metrics.items():
             scores[name] = None
             try:
-                result = await metric.ascore(user_input=question, **arguments[name])
+                result = await metric.ascore(
+                    user_input=question.text, **arguments[name]
+                )
                 if math.isnan(result.value):
                     raise ValueError("not a number")
                 scores[name] = float(result.value)
             except Exception as error:
                 errors.append(f"{name}: {type(error).__name__}: {error}")
+        if self._context_judge == "ranges":
+            scores |= score_context(chunks, question.evidence)
         return Judgement(scores, "\n".join(errors) or None)
 
 
-def build_judge(client: AsyncGroq, model: str, embedder: Embedder) -> Judge:
+def build_judge(
+    client: AsyncGroq, model: str, embedder: Embedder, context_judge: ContextJudge
+) -> Judge:
     llm = InstructorLLM(
         client=from_groq(client, mode=Mode.JSON_SCHEMA),
         model=model,
@@ -84,13 +101,13 @@ def build_judge(client: AsyncGroq, model: str, embedder: Embedder) -> Judge:
         model_args=InstructorModelArgs(max_tokens=4096),
         reasoning_effort="low",
     )
-    return Judge(
-        {
-            "faithfulness": Faithfulness(llm=llm),
-            "answer_relevancy": AnswerRelevancy(
-                llm=llm, embeddings=RagasEmbedder(embedder)
-            ),
-            "context_precision": ContextPrecision(llm=llm),
-            "context_recall": ContextRecall(llm=llm),
-        }
-    )
+    metrics = {
+        "faithfulness": Faithfulness(llm=llm),
+        "answer_relevancy": AnswerRelevancy(
+            llm=llm, embeddings=RagasEmbedder(embedder)
+        ),
+    }
+    if context_judge == "llm":
+        metrics["context_precision"] = ContextPrecision(llm=llm)
+        metrics["context_recall"] = ContextRecall(llm=llm)
+    return Judge(metrics, context_judge)
