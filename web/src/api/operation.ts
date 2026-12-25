@@ -11,7 +11,7 @@ type IngestionRequest = Schemas['IngestionRequest']
 
 const REFRESH_WHILE_ACTIVE_MS = 2000
 
-export function isActive({ status }: Job): boolean {
+export function isActive({ status }: Pick<Job, 'status'>): boolean {
   return status === 'queued' || status === 'running'
 }
 

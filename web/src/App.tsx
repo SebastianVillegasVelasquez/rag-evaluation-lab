@@ -8,6 +8,7 @@ import { IngestPage } from './ingest/IngestPage'
 import { LabPage } from './lab/LabPage'
 import { OperatorGate } from './operator/OperatorGate'
 import { OperatorKeyProvider } from './operator/OperatorKeyProvider'
+import { OverviewPage } from './overview/OverviewPage'
 
 const queryClient = new QueryClient({
   // The pages show the error at once, with a button to try again.
@@ -29,6 +30,14 @@ export function App() {
                 element={
                   <OperatorGate>
                     <IngestPage />
+                  </OperatorGate>
+                }
+              />
+              <Route
+                path="/overview"
+                element={
+                  <OperatorGate>
+                    <OverviewPage />
                   </OperatorGate>
                 }
               />

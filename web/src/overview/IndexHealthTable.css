@@ -1,0 +1,64 @@
+.health-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.health-error {
+  margin-top: var(--space-2);
+  color: var(--fail);
+}
+
+.health {
+  width: 100%;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+}
+
+.health th,
+.health td {
+  padding: var(--space-3) var(--space-4) var(--space-3) 0;
+  text-align: left;
+}
+
+.health tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 700px) {
+  .health-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .health,
+  .health tbody {
+    display: block;
+  }
+
+  /* Hidden, but still read by a screen reader. */
+  .health thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .health tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+  }
+
+  .health tbody th,
+  .health tbody td {
+    padding: 0;
+  }
+
+  .health tbody td:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
