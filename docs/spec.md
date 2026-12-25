@@ -1,17 +1,13 @@
 # RAG System: functional specification
 
-Status: approved on 2026-12-24.
-"RAG System" is a working name.
+Written before the code, on 2026-12-24.
 
 ## 1. Purpose
 
 A question answering system over technical documents, with a laboratory that
 measures how good its answers are and compares ways of improving them.
 
-It is a public portfolio project. A technical recruiter should understand in
-30 seconds what it does, and an engineer should find the decisions behind it in
-a few minutes. The message is: **it does not only answer, it shows how well it
-answers.**
+The idea behind it: **it does not only answer, it shows how well it answers.**
 
 ### Goals
 
@@ -196,7 +192,7 @@ rag-system/
   compose.yaml
 ```
 
-| Part | Proposal | Reason |
+| Part | Choice | Reason |
 |---|---|---|
 | API | Python, FastAPI | The evaluation and model libraries are in Python |
 | Chunking | LangChain text splitters | Known strategies, with the position of each chunk |
@@ -216,16 +212,7 @@ rag-system/
 locally with Docker and is shown in a short video, because the reranker needs
 memory and a public chat would spend the quota of the hosted model.
 
-## 9. Origin of the material
-
-This is a personal reimplementation, written from this specification.
-
-- No code, commits, documents, questions, prompts, results or branding of any other
-  project are used.
-- Figures shown come from running this repository.
-- The licence of this repository is still to be chosen.
-
-## 10. Order of work
+## 9. Order of work
 
 Each step ends with something that works and can be shown.
 
@@ -239,8 +226,3 @@ Each step ends with something that works and can be shown.
 
 The golden set is written in step 1, before tuning anything, so that the results
 are not adjusted to the questions.
-
-## 11. Open decisions
-
-- Final name and licence of the repository.
-- Which model of Groq answers and judges.
