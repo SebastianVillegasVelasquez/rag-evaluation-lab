@@ -6,6 +6,7 @@ import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { IngestPage } from './ingest/IngestPage'
 import { LabPage } from './lab/LabPage'
+import { LandingPage } from './landing/LandingPage'
 import { OperatorGate } from './operator/OperatorGate'
 import { OperatorKeyProvider } from './operator/OperatorKeyProvider'
 import { OverviewPage } from './overview/OverviewPage'
@@ -23,6 +24,7 @@ export function App() {
           <Header />
           <main className="wrap">
             <Routes>
+              <Route path="/" element={<LandingPage />} />
               <Route path="/ask" element={<AskPage />} />
               <Route path="/lab" element={<LabPage />} />
               <Route
@@ -41,7 +43,7 @@ export function App() {
                   </OperatorGate>
                 }
               />
-              <Route path="*" element={<Navigate to="/ask" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
           <Footer />

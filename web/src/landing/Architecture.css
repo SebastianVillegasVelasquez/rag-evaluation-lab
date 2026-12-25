@@ -1,0 +1,92 @@
+.lane {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.lane ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 48px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lane li {
+  position: relative;
+  padding: 10px 14px;
+  border: 1.5px solid var(--ink);
+  background: var(--sheet);
+}
+
+.lane li .caption {
+  display: block;
+}
+
+/* The arrow to the next box: a line and its head. */
+.lane li:not(:last-child)::before,
+.lane li:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  content: '';
+}
+
+.lane li:not(:last-child)::before {
+  width: 40px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.lane li:not(:last-child)::after {
+  margin: -5px 0 0 38px;
+  border: 5px solid transparent;
+  border-left: 8px solid var(--ink);
+  border-right: 0;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+  margin: 44px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.stack dd {
+  margin: var(--space-1) 0 0;
+}
+
+@media (max-width: 1000px) {
+  .lane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .lane ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .lane li:not(:last-child)::before,
+  .lane li:not(:last-child)::after {
+    top: 100%;
+    left: 24px;
+  }
+
+  .lane li:not(:last-child)::before {
+    width: 0;
+    height: 20px;
+    border-top: 0;
+    border-left: 1.5px solid var(--ink);
+  }
+
+  .lane li:not(:last-child)::after {
+    margin: 19px 0 0 -4px;
+    border: 5px solid transparent;
+    border-top: 8px solid var(--ink);
+    border-bottom: 0;
+  }
+}
