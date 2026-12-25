@@ -1,33 +1,17 @@
 import numpy as np
 import pytest
+from fakes import FakeEmbedder
 from sqlalchemy.exc import DBAPIError
 
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.documents import Document
 from rag_system.ingestion import ingest_documents
-from rag_system.models import EMBEDDING_DIMENSIONS
 from rag_system.repository import ChunkRepository
 
 pytestmark = pytest.mark.integration
 
 CATS = Document("cats.md", "About cats")
 DOGS = Document("dogs.md", "About dogs")
-
-
-class FakeEmbedder:
-    """Texts about cats point one way, and the rest point another way."""
-
-    name = "fake"
-
-    def __init__(self):
-        self.embedded_texts = []
-
-    def embed_passages(self, texts):
-        self.embedded_texts += texts
-        return np.array([self.embed_question(text) for text in texts])
-
-    def embed_question(self, question):
-        return np.eye(EMBEDDING_DIMENSIONS)[0 if "cats" in question else 1]
 
 
 @pytest.fixture

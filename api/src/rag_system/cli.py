@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from rag_system.answer_evaluation import LLM_CALLS_PER_QUESTION, AnswerEvaluator
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.database import create_tables
-from rag_system.documents import load_documents
+from rag_system.documents import DocumentError, load_documents
 from rag_system.evaluation_store import EvaluatedAnswer, EvaluationStore, Setup
 from rag_system.golden_set import (
     GoldenSetError,
@@ -18,6 +18,7 @@ from rag_system.golden_set import (
 )
 from rag_system.ingestion import ingest_documents
 from rag_system.judge import build_judge
+from rag_system.locks import INDEX_LOCK, hold_lock
 from rag_system.metrics import hit_at_k, mean_reciprocal_rank
 from rag_system.models import Embedder
 from rag_system.repository import ChunkRepository
@@ -31,16 +32,23 @@ class EvaluationError(ValueError):
     """The evaluation cannot start."""
 
 
+class IndexBusyError(RuntimeError):
+    """Something else is changing the index."""
+
+
 async def ingest(
     engine: AsyncEngine, settings: Settings, configuration_id: str, delete_missing: bool
 ) -> None:
-    report = await ingest_documents(
-        load_documents(settings.corpus_dir),
-        CONFIGURATIONS[configuration_id],
-        ChunkRepository(engine, configuration_id),
-        Embedder(settings.embedding_model),
-        delete_missing,
-    )
+    async with hold_lock(engine, INDEX_LOCK) as lock:
+        if lock is None:
+            raise IndexBusyError("The API is changing the index. Try again later")
+        report = await ingest_documents(
+            load_documents(settings.corpus_dir),
+            CONFIGURATIONS[configuration_id],
+            ChunkRepository(engine, configuration_id),
+            Embedder(settings.embedding_model),
+            delete_missing,
+        )
     print(f"New: {len(report.new)}")
     print(f"Modified: {len(report.modified)}")
     print(f"Unchanged: {len(report.unchanged)}")
@@ -225,5 +233,11 @@ def main() -> None:
         asyncio.run(run(parse_arguments()))
     except ConnectionError:
         sys.exit("The database is not available. Start it with: docker compose up -d")
-    except (FileNotFoundError, GoldenSetError, EvaluationError) as error:
+    except (
+        FileNotFoundError,
+        DocumentError,
+        GoldenSetError,
+        EvaluationError,
+        IndexBusyError,
+    ) as error:
         sys.exit(str(error))

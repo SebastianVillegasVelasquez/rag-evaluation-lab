@@ -10,6 +10,7 @@ from sqlalchemy import (
     Table,
     Text,
     delete,
+    exists,
     insert,
     select,
 )
@@ -46,6 +47,11 @@ class ChunkRepository:
         query = select(self._table.c.document_id).distinct()
         async with self._engine.connect() as connection:
             return set(await connection.scalars(query))
+
+    async def has_document(self, document_id: str) -> bool:
+        query = select(exists().where(self._table.c.document_id == document_id))
+        async with self._engine.connect() as connection:
+            return await connection.scalar(query)
 
     async def load_chunks(self, document_id: str, embedding_model: str) -> list[Chunk]:
         """Returns the chunks of a document that were embedded with a model."""
