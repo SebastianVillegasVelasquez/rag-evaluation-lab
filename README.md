@@ -188,7 +188,7 @@ pnpm build
 
 ## Credits
 
-Built by [Sebastian Villegas](https://github.com/SebastianVillegasVelasquez).
+Built by [Sebastian Villegas](https://github.com/SebastianVillegasVelasquez). The code has the [MIT licence](LICENSE).
 
 The documents are 24 pages of the PostgreSQL 19 manual, which keep [their own licence](corpus/LICENSE). Typefaces: [Besley](https://github.com/indestructible-type/Besley) and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), under the SIL Open Font License.
 
