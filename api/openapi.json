@@ -78,6 +78,9 @@
           },
           {
             "$ref": "#/components/schemas/DoneEvent"
+          },
+          {
+            "$ref": "#/components/schemas/ErrorEvent"
           }
         ]
       },
@@ -118,6 +121,19 @@
           "latency_ms"
         ],
         "title": "DoneEvent"
+      },
+      "ErrorEvent": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "error",
+            "title": "Type",
+            "default": "error"
+          }
+        },
+        "type": "object",
+        "title": "ErrorEvent",
+        "description": "The answer stops here. The cause is only in the log of the server."
       },
       "Fragment": {
         "properties": {

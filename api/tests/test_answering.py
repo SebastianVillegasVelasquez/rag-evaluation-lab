@@ -73,11 +73,11 @@ async def test_the_model_is_told_when_nothing_is_found(outcomes):
     assert NO_FRAGMENTS in llm.prompt
 
 
-async def test_a_failure_is_recorded(outcomes):
+async def test_a_failure_is_sent_and_recorded(outcomes):
     llm = FakeLanguageModel("Use ", RuntimeError("no quota"))
     answerer = build_answerer(outcomes, FakeRetriever("About GIN"), llm)
-    with pytest.raises(RuntimeError):
-        [event async for event in answerer.answer("Which?")]
+    events = [event async for event in answerer.answer("Which?")]
+    assert [event.type for event in events] == ["fragments", "text", "error"]
     assert [outcome.status for outcome in outcomes] == ["failed"]
 
 

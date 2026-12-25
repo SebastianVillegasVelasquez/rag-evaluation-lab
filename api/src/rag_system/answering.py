@@ -1,3 +1,4 @@
+import logging
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from groq import AsyncGroq
 from rag_system.events import (
     AnswerEvent,
     DoneEvent,
+    ErrorEvent,
     Fragment,
     FragmentsEvent,
     NoAnswerEvent,
@@ -15,6 +17,8 @@ from rag_system.events import (
 )
 from rag_system.prompt import NO_ANSWER, build_messages
 from rag_system.retrieval import Retriever
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +62,8 @@ class Answerer:
             )
         except Exception:
             status = "failed"
-            raise
+            logger.exception("The question was not answered")
+            yield ErrorEvent()
         finally:
             self.on_finished(QueryOutcome(status, elapsed_ms(started_at), chunk_count))
 

@@ -1,6 +1,6 @@
 """What the API sends while it answers a question, in this order.
 
-An answer is complete only if it ends with 'done'.
+The last one is always 'done' or, if something fails, 'error'.
 """
 
 from typing import Literal
@@ -41,4 +41,10 @@ class DoneEvent(BaseModel):
     latency_ms: int
 
 
-type AnswerEvent = FragmentsEvent | TextEvent | NoAnswerEvent | DoneEvent
+class ErrorEvent(BaseModel):
+    """The answer stops here. The cause is only in the log of the server."""
+
+    type: Literal["error"] = "error"
+
+
+type AnswerEvent = FragmentsEvent | TextEvent | NoAnswerEvent | DoneEvent | ErrorEvent
