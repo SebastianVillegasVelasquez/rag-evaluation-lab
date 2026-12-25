@@ -12,6 +12,7 @@ import { Button } from '../components/Button'
 import { ErrorNotice } from '../components/ErrorNotice'
 import { PageHeading } from '../components/PageHeading'
 import { Section } from '../components/Section'
+import { EvaluationForm } from './EvaluationForm'
 import { ConfigurationTable } from './ConfigurationTable'
 import { areComparable, buildRows, findHistory } from './evaluations'
 import { formatDate } from '../format'
@@ -67,7 +68,7 @@ function Results({ configurations, evaluations }: ResultsProps) {
   const [chosenId, setChosenId] = useState<string>()
 
   const [lastEvaluation] = evaluations
-  if (!lastEvaluation) return <NoEvaluations />
+  if (!lastEvaluation) return <NoEvaluations configurations={configurations} />
 
   const rows = buildRows(configurations, evaluations)
   const finished = rows.flatMap((row) => row.finished ?? [])
@@ -131,6 +132,9 @@ function Results({ configurations, evaluations }: ResultsProps) {
           </Section>
         </>
       )}
+      <Section title="New evaluation">
+        <EvaluationForm configurations={configurations} />
+      </Section>
     </>
   )
 }
@@ -139,17 +143,17 @@ function Id({ evaluation }: { evaluation: Evaluation }) {
   return <span className="lab-id">{evaluation.configuration_id}</span>
 }
 
-function NoEvaluations() {
+function NoEvaluations({
+  configurations,
+}: {
+  configurations: Configuration[]
+}) {
   return (
     <>
       <PageHeading title="No evaluations yet">
         Each one scores the answers of a configuration against four thresholds.
       </PageHeading>
-      <p>
-        Run <code className="code">uv run rag evaluate-answers</code> in the{' '}
-        <code className="code">api</code> folder. Its progress and its scores
-        appear here.
-      </p>
+      <EvaluationForm configurations={configurations} />
     </>
   )
 }

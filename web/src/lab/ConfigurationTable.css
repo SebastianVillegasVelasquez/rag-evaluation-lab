@@ -33,6 +33,7 @@
   padding: 6px 0;
   border: 0;
   background: none;
+  text-align: left;
   color: var(--cobalt);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -49,7 +50,7 @@
   outline-offset: -2px;
 }
 
-.configurations .configuration-selected button {
+.configurations .configuration-selected th button {
   color: var(--ink);
   text-decoration: none;
 }
@@ -67,7 +68,7 @@
   display: none;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
   .configurations,
   .configurations tbody {
     display: block;

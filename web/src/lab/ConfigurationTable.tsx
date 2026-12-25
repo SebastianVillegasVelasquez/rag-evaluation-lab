@@ -1,6 +1,8 @@
 import './ConfigurationTable.css'
 
 import type { Evaluation, MetricScore } from '../api/lab'
+import { isActive } from '../api/operation'
+import { EvaluationAction } from './EvaluationAction'
 import type { Row } from './evaluations'
 import { formatScore, METRIC_NAMES } from './format'
 import { Score } from './Score'
@@ -69,8 +71,8 @@ export function ConfigurationTable({
               <td role="cell" className="configuration-split">
                 <SplitRuler {...configuration} />
               </td>
-              {finished && latest?.status !== 'running' ? (
-                <Results evaluation={finished} />
+              {finished && !(latest && isActive(latest)) ? (
+                <Results evaluation={finished} latest={latest} />
               ) : (
                 <Progress latest={latest} columns={metrics.length} />
               )}
@@ -82,7 +84,9 @@ export function ConfigurationTable({
   )
 }
 
-function Results({ evaluation }: { evaluation: Evaluation }) {
+type ResultsProps = { evaluation: Evaluation; latest?: Evaluation }
+
+function Results({ evaluation, latest }: ResultsProps) {
   return (
     <>
       {evaluation.metrics.map((metric) => (
@@ -95,6 +99,7 @@ function Results({ evaluation }: { evaluation: Evaluation }) {
       ))}
       <td role="cell" className="configuration-wide">
         <VerdictCause evaluation={evaluation} />
+        {latest && <EvaluationAction evaluation={latest} />}
       </td>
     </>
   )
@@ -108,7 +113,8 @@ function Progress({ latest, columns }: ProgressProps) {
     <>
       <td role="cell" colSpan={columns} className="configuration-wide muted">
         {!latest && 'Not evaluated yet'}
-        {latest?.status === 'failed' &&
+        {latest?.status === 'queued' && 'Waiting for its turn'}
+        {(latest?.status === 'failed' || latest?.status === 'cancelled') &&
           `Stopped at ${latest.answered_count} of ${latest.question_count} answers`}
         {isRunning && (
           <>
@@ -123,6 +129,7 @@ function Progress({ latest, columns }: ProgressProps) {
       </td>
       <td role="cell" className="configuration-wide">
         <Status kind={isRunning ? 'running' : 'none'} />
+        {latest && <EvaluationAction evaluation={latest} />}
       </td>
     </>
   )
