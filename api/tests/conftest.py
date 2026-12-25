@@ -8,6 +8,7 @@ from rag_system.api import create_app
 from rag_system.database import create_tables
 from rag_system.documents import DocumentFolder
 from rag_system.drafts import DraftStore
+from rag_system.index_health import IndexHealthStore
 from rag_system.job_documents import JobDocumentStore
 from rag_system.job_store import JobStore
 from rag_system.settings import ApiSettings, Settings
@@ -39,6 +40,7 @@ def app(engine, tmp_path):
     app.state.engine = engine
     app.state.embedder = FakeEmbedder()
     app.state.drafts = DraftStore(tmp_path / "drafts")
+    app.state.index_health = IndexHealthStore(engine)
     app.state.jobs = JobStore(engine)
     app.state.job_documents = JobDocumentStore(engine)
     app.state.document_folder = DocumentFolder(tmp_path / "folder")

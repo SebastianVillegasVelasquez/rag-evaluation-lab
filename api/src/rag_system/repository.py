@@ -1,6 +1,7 @@
 """The chunks in PostgreSQL. Every configuration has its own table."""
 
 from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 
 import numpy as np
 from pgvector.sqlalchemy import Vector
@@ -37,6 +38,15 @@ def _chunk_table(configuration_id: str) -> Table:
 CHUNK_TABLES = {id: _chunk_table(id) for id in CONFIGURATIONS}
 
 
+@dataclass(frozen=True, slots=True)
+class ChunkCounts:
+    total: int
+    # Every copy after the first one.
+    repeated: int
+    orphan: int
+    other_model: int
+
+
 class ChunkRepository:
     """Stores and searches the chunks of one configuration."""
 
@@ -53,6 +63,20 @@ class ChunkRepository:
         query = select(exists().where(self._table.c.document_id == document_id))
         async with self._engine.connect() as connection:
             return await connection.scalar(query)
+
+    async def count_chunks(
+        self, document_ids: Collection[str], embedding_model: str
+    ) -> ChunkCounts:
+        """Counts the chunks that belong to no document, or to another model."""
+        columns = self._table.c
+        query = select(
+            func.count(),
+            func.count() - func.count(columns.text.distinct()),
+            func.count().filter(columns.document_id.not_in(document_ids)),
+            func.count().filter(columns.embedding_model != embedding_model),
+        )
+        async with self._engine.connect() as connection:
+            return ChunkCounts(*(await connection.execute(query)).one())
 
     async def load_chunks(self, document_id: str, embedding_model: str) -> list[Chunk]:
         """Returns the chunks of a document that were embedded with a model."""

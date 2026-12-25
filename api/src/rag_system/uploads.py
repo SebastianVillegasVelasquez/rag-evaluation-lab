@@ -20,6 +20,7 @@ from rag_system.models import Embedder
 from rag_system.operation import (
     ConfigurationIds,
     Documents,
+    Engine,
     Folder,
     JobResponse,
     Jobs,
@@ -60,10 +61,6 @@ class IndexRequest(BaseModel):
     )
 
 
-def get_engine(request: Request) -> AsyncEngine:
-    return request.app.state.engine
-
-
 def get_embedder(request: Request) -> Embedder:
     return request.app.state.embedder
 
@@ -72,7 +69,6 @@ def get_drafts(request: Request) -> DraftStore:
     return request.app.state.drafts
 
 
-Engine = Annotated[AsyncEngine, Depends(get_engine)]
 LoadedEmbedder = Annotated[Embedder, Depends(get_embedder)]
 Drafts = Annotated[DraftStore, Depends(get_drafts)]
 

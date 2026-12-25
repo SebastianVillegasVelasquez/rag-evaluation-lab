@@ -247,7 +247,7 @@
     "/api/v1/jobs": {
       "get": {
         "summary": "List Jobs",
-        "description": "The most recent one first.",
+        "description": "Those that change the index. The most recent one first.",
         "operationId": "list_jobs_api_v1_jobs_get",
         "security": [
           {
@@ -737,6 +737,110 @@
           }
         }
       }
+    },
+    "/api/v1/usage": {
+      "get": {
+        "summary": "Read Usage",
+        "description": "Summarizes the queries of the last days.",
+        "operationId": "read_usage_api_v1_usage_get",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 7,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/index-health": {
+      "get": {
+        "summary": "Read Index Health",
+        "operationId": "read_index_health_api_v1_index_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexHealthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/index-health/checks": {
+      "post": {
+        "summary": "Check Index",
+        "description": "Measures the index of production in the background. It changes nothing.",
+        "operationId": "check_index_api_v1_index_health_checks_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexHealthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -833,6 +937,41 @@
         ],
         "title": "Body_upload_api_v1_uploads_post"
       },
+      "Check": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "orphan_chunks",
+              "repeated_chunks",
+              "outdated_documents",
+              "unindexed_documents",
+              "other_model_chunks"
+            ],
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "title": "Severity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "count",
+          "severity"
+        ],
+        "title": "Check"
+      },
       "ConfigurationResponse": {
         "properties": {
           "id": {
@@ -861,6 +1000,36 @@
           "is_production"
         ],
         "title": "ConfigurationResponse"
+      },
+      "DailyUsage": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "queries": {
+            "type": "integer",
+            "title": "Queries"
+          },
+          "latency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Latency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "queries",
+          "latency"
+        ],
+        "title": "DailyUsage"
       },
       "DocumentCounts": {
         "properties": {
@@ -1228,6 +1397,113 @@
         ],
         "title": "HealthResponse"
       },
+      "IndexCheckResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "completed_with_errors",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code",
+            "examples": [
+              "empty_folder",
+              "interrupted",
+              "internal"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "error_code"
+        ],
+        "title": "IndexCheckResponse",
+        "description": "The last time that a check of the index was requested."
+      },
+      "IndexHealth": {
+        "properties": {
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Measured At"
+          },
+          "total_chunks": {
+            "type": "integer",
+            "title": "Total Chunks"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warning",
+              "critical"
+            ],
+            "title": "Severity"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_at",
+          "total_chunks",
+          "severity",
+          "checks"
+        ],
+        "title": "IndexHealth"
+      },
+      "IndexHealthResponse": {
+        "properties": {
+          "health": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndexHealth"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null if it was never measured."
+          },
+          "last_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndexCheckResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "health",
+          "last_check"
+        ],
+        "title": "IndexHealthResponse"
+      },
       "IndexRequest": {
         "properties": {
           "configuration_ids": {
@@ -1375,7 +1651,8 @@
             "type": "string",
             "enum": [
               "ingestion",
-              "document"
+              "document",
+              "index_check"
             ],
             "title": "Kind"
           },
@@ -1482,6 +1759,25 @@
           "counts"
         ],
         "title": "JobResponse"
+      },
+      "Latency": {
+        "properties": {
+          "median": {
+            "type": "integer",
+            "title": "Median"
+          },
+          "p95": {
+            "type": "integer",
+            "title": "P95"
+          }
+        },
+        "type": "object",
+        "required": [
+          "median",
+          "p95"
+        ],
+        "title": "Latency",
+        "description": "In milliseconds."
       },
       "MetricResponse": {
         "properties": {
@@ -1683,6 +1979,53 @@
         ],
         "title": "TextEvent",
         "description": "The next piece of the answer."
+      },
+      "Usage": {
+        "properties": {
+          "queries": {
+            "type": "integer",
+            "title": "Queries"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "cancelled": {
+            "type": "integer",
+            "title": "Cancelled"
+          },
+          "without_chunks": {
+            "type": "integer",
+            "title": "Without Chunks"
+          },
+          "latency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Latency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/DailyUsage"
+            },
+            "type": "array",
+            "title": "Daily"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queries",
+          "failed",
+          "cancelled",
+          "without_chunks",
+          "latency",
+          "daily"
+        ],
+        "title": "Usage"
       },
       "ValidationError": {
         "properties": {

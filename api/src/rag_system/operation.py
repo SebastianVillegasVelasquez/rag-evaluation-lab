@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import AfterValidator, BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from rag_system.chunking import CONFIGURATIONS
 from rag_system.documents import DocumentFolder
@@ -79,6 +80,10 @@ class JobDocumentResponse(BaseModel):
     error_message: str | None
 
 
+def get_engine(request: Request) -> AsyncEngine:
+    return request.app.state.engine
+
+
 def get_folder(request: Request) -> DocumentFolder:
     return request.app.state.document_folder
 
@@ -91,6 +96,7 @@ def get_documents(request: Request) -> JobDocumentStore:
     return request.app.state.job_documents
 
 
+Engine = Annotated[AsyncEngine, Depends(get_engine)]
 Folder = Annotated[DocumentFolder, Depends(get_folder)]
 Jobs = Annotated[JobStore, Depends(get_jobs)]
 Documents = Annotated[JobDocumentStore, Depends(get_documents)]
@@ -137,8 +143,8 @@ async def list_jobs(
     documents: Documents,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> list[JobResponse]:
-    """The most recent one first."""
-    recent = await jobs.list_recent(limit)
+    """Those that change the index. The most recent one first."""
+    recent = await jobs.list_recent(["ingestion", "document"], limit)
     counts = await documents.count([job.id for job in recent])
     return [JobResponse(**asdict(job), counts=counts[job.id]) for job in recent]
 

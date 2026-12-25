@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
-from rag_system.chunking import Configuration
+from rag_system.chunking import Chunk, Configuration
 from rag_system.documents import Document
 from rag_system.models import Embedder
 from rag_system.repository import ChunkRepository
@@ -21,6 +21,18 @@ class IngestionReport:
     missing: list[str] = field(default_factory=list)
 
 
+async def detect_change(
+    document_id: str,
+    chunks: list[Chunk],
+    repository: ChunkRepository,
+    embedding_model: str,
+) -> Change:
+    """Compares the chunks of a document with those in the index."""
+    if chunks == await repository.load_chunks(document_id, embedding_model):
+        return "unchanged"
+    return "modified" if await repository.has_document(document_id) else "new"
+
+
 async def index_document(
     document: Document,
     configuration: Configuration,
@@ -33,14 +45,14 @@ async def index_document(
         What changed, and how many chunks the document has.
     """
     chunks = await asyncio.to_thread(configuration.split, document)
-    if chunks == await repository.load_chunks(document.id, embedder.name):
-        return "unchanged", len(chunks)
+    change = await detect_change(document.id, chunks, repository, embedder.name)
+    if change == "unchanged":
+        return change, len(chunks)
 
-    was_indexed = await repository.has_document(document.id)
     texts = [chunk.text for chunk in chunks]
     embeddings = await asyncio.to_thread(embedder.embed_passages, texts)
     await repository.replace_document(document.id, chunks, embeddings, embedder.name)
-    return "modified" if was_indexed else "new", len(chunks)
+    return change, len(chunks)
 
 
 async def ingest_documents(

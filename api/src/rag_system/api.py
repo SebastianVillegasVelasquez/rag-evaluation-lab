@@ -15,12 +15,14 @@ from rag_system.documents import DocumentFolder
 from rag_system.drafts import DraftStore
 from rag_system.evaluation_store import EvaluationStore
 from rag_system.events import AnswerEvent
+from rag_system.index_health import IndexCheckJobHandler, IndexHealthStore
 from rag_system.ingestion_job import IngestionJobHandler
 from rag_system.job_documents import JobDocumentStore
 from rag_system.job_runner import JobRunner
 from rag_system.job_store import JobStore
 from rag_system.lab import router as lab_router
 from rag_system.operation import router as operation_router
+from rag_system.overview import router as overview_router
 from rag_system.query_log import QueryLog
 from rag_system.retrieval import build_retriever
 from rag_system.settings import ApiSettings
@@ -81,12 +83,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.evaluation_store = EvaluationStore(engine)
     app.state.document_folder = DocumentFolder(settings.corpus_dir)
     app.state.drafts = DraftStore(settings.drafts_dir)
+    app.state.index_health = IndexHealthStore(engine)
     app.state.jobs = JobStore(engine)
     app.state.job_documents = JobDocumentStore(engine)
     ingestion = IngestionJobHandler(
         engine, app.state.document_folder, retriever.embedder, app.state.job_documents
     )
-    runner = JobRunner(engine, app.state.jobs, ingestion.run)
+    index_check = IndexCheckJobHandler(
+        app.state.document_folder,
+        retriever.repository,
+        settings.embedding_model,
+        app.state.index_health,
+    )
+    handlers = {
+        "ingestion": ingestion,
+        "document": ingestion,
+        "index_check": index_check,
+    }
+    runner = JobRunner(engine, app.state.jobs, lambda job: handlers[job.kind].run(job))
     runner.start()
     yield
     await runner.stop()
@@ -114,4 +128,5 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
     app.include_router(lab_router)
     app.include_router(operation_router)
     app.include_router(uploads_router)
+    app.include_router(overview_router)
     return app
