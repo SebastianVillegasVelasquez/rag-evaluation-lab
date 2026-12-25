@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="RAG System">
+  <rect width="128" height="128" rx="24" fill="#0b1b36" />
+  <rect x="24" y="30" width="56" height="16" fill="#ffe45c" />
+  <rect x="48" y="56" width="56" height="16" fill="#9fe8b4" />
+  <rect x="24" y="82" width="38" height="16" fill="#ffb0cf" />
+  <path d="M76 90l8 8 18-20" fill="none" stroke="#ffffff" stroke-width="7" />
+</svg>
