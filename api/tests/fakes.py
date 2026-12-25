@@ -2,7 +2,10 @@
 
 from types import SimpleNamespace
 
+import numpy as np
+
 from rag_system.chunking import Chunk
+from rag_system.models import EMBEDDING_DIMENSIONS
 from rag_system.retrieval import RankedChunk
 
 
@@ -35,3 +38,19 @@ class FakeLanguageModel:
             delta = SimpleNamespace(content=piece)
             yield SimpleNamespace(choices=[SimpleNamespace(delta=delta)])
         yield SimpleNamespace(choices=[])
+
+
+class FakeEmbedder:
+    """Texts about cats point one way, and the rest point another way."""
+
+    name = "fake"
+
+    def __init__(self):
+        self.embedded_texts = []
+
+    def embed_passages(self, texts):
+        self.embedded_texts += texts
+        return np.array([self.embed_question(text) for text in texts])
+
+    def embed_question(self, question):
+        return np.eye(EMBEDDING_DIMENSIONS)[0 if "cats" in question else 1]
