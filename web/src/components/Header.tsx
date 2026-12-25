@@ -11,6 +11,7 @@ export function Header() {
       <nav className="header-links label" aria-label="Main">
         <NavLink to="/ask">Ask</NavLink>
         <NavLink to="/lab">Lab</NavLink>
+        <NavLink to="/ingest">Ingest</NavLink>
       </nav>
     </header>
   )

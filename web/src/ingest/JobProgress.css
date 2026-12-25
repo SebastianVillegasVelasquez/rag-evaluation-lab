@@ -1,0 +1,34 @@
+.job-progress {
+  margin-bottom: 28px;
+}
+
+.job-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.job-bar > div {
+  flex: 1;
+}
+
+.job-bar progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-2);
+  accent-color: var(--ink);
+}
+
+.job-error {
+  margin-top: var(--space-2);
+  color: var(--fail);
+}
+
+@media (max-width: 700px) {
+  .job-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
