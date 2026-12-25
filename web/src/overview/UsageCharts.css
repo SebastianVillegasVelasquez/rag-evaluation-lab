@@ -1,0 +1,43 @@
+.period {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--space-4);
+}
+
+.period select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: inherit;
+  font: var(--text-body);
+}
+
+.usage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 44px 64px;
+  padding-top: 22px;
+  border-top: 1px solid var(--ink);
+}
+
+.usage .chart {
+  margin: 22px 0 10px;
+}
+
+.usage-figure {
+  font: 560 52px/60px var(--serif);
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 900px) {
+  .usage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .usage-figure {
+    font-size: 40px;
+  }
+}
