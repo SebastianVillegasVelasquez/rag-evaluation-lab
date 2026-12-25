@@ -3,6 +3,7 @@ import { Button } from '../components/Button'
 import { ErrorNotice } from '../components/ErrorNotice'
 import { PageHeading } from '../components/PageHeading'
 import { Section } from '../components/Section'
+import { TryDocument } from '../draft/TryDocument'
 import { formatDate } from '../format'
 import { describeJob } from './describeJob'
 import { DocumentTable } from './DocumentTable'
@@ -50,6 +51,9 @@ export function IngestPage() {
       )}
       <Section title="Update the index">
         <IngestionForm />
+      </Section>
+      <Section title="Try a document before indexing it">
+        <TryDocument />
       </Section>
       {earlier.length > 0 && (
         <Section title="Earlier jobs">

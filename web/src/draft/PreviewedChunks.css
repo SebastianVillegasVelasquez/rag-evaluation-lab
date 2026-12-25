@@ -1,0 +1,29 @@
+.previewed-chunks {
+  height: 560px;
+  margin-top: var(--space-2);
+  padding-bottom: var(--space-3);
+  overflow-y: auto;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.previewed-chunks mark {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+
+.previewed-chunks .button {
+  margin-top: var(--space-3);
+}
+
+.previewed-truncated {
+  color: var(--review);
+}
+
+@media (max-width: 700px) {
+  .previewed-chunks {
+    height: 420px;
+  }
+}

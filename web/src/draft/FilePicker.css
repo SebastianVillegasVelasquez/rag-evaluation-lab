@@ -1,0 +1,30 @@
+.file-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 420px);
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.file-picker .button {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+/* The input is hidden, so its button shows the focus and the state. */
+.file-picker input:focus-visible + .button {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 3px;
+}
+
+.file-picker input:disabled + .button {
+  border-style: dashed;
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+@media (max-width: 700px) {
+  .file-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
