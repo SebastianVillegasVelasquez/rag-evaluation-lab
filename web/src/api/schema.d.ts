@@ -166,7 +166,7 @@ export interface paths {
         };
         /**
          * List Jobs
-         * @description The most recent one first.
+         * @description Those that change the index. The most recent one first.
          */
         get: operations["list_jobs_api_v1_jobs_get"];
         put?: never;
@@ -334,6 +334,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Usage
+         * @description Summarizes the queries of the last days.
+         */
+        get: operations["read_usage_api_v1_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/index-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Index Health */
+        get: operations["read_index_health_api_v1_index_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/index-health/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Index
+         * @description Measures the index of production in the background. It changes nothing.
+         */
+        post: operations["check_index_api_v1_index_health_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -367,6 +424,21 @@ export interface components {
              */
             file: string;
         };
+        /** Check */
+        Check: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "orphan_chunks" | "repeated_chunks" | "outdated_documents" | "unindexed_documents" | "other_model_chunks";
+            /** Count */
+            count: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "ok" | "warning" | "critical";
+        };
         /** ConfigurationResponse */
         ConfigurationResponse: {
             /** Id */
@@ -380,6 +452,17 @@ export interface components {
             overlap: number;
             /** Is Production */
             is_production: boolean;
+        };
+        /** DailyUsage */
+        DailyUsage: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Queries */
+            queries: number;
+            latency: components["schemas"]["Latency"] | null;
         };
         /**
          * DocumentCounts
@@ -568,6 +651,47 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * IndexCheckResponse
+         * @description The last time that a check of the index was requested.
+         */
+        IndexCheckResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "completed_with_errors" | "failed" | "cancelled";
+            /**
+             * Error Code
+             * @example empty_folder
+             * @example interrupted
+             * @example internal
+             */
+            error_code: string | null;
+        };
+        /** IndexHealth */
+        IndexHealth: {
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /** Total Chunks */
+            total_chunks: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "ok" | "warning" | "critical";
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+        };
+        /** IndexHealthResponse */
+        IndexHealthResponse: {
+            /** @description Null if it was never measured. */
+            health: components["schemas"]["IndexHealth"] | null;
+            last_check: components["schemas"]["IndexCheckResponse"] | null;
+        };
         /** IndexRequest */
         IndexRequest: {
             /** Configuration Ids */
@@ -624,7 +748,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ingestion" | "document";
+            kind: "ingestion" | "document" | "index_check";
             /**
              * Status
              * @enum {string}
@@ -655,6 +779,16 @@ export interface components {
             /** Error Message */
             error_message: string | null;
             counts: components["schemas"]["DocumentCounts"];
+        };
+        /**
+         * Latency
+         * @description In milliseconds.
+         */
+        Latency: {
+            /** Median */
+            median: number;
+            /** P95 */
+            p95: number;
         };
         /** MetricResponse */
         MetricResponse: {
@@ -745,6 +879,20 @@ export interface components {
             type: "text";
             /** Text */
             text: string;
+        };
+        /** Usage */
+        Usage: {
+            /** Queries */
+            queries: number;
+            /** Failed */
+            failed: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Without Chunks */
+            without_chunks: number;
+            latency: components["schemas"]["Latency"] | null;
+            /** Daily */
+            daily: components["schemas"]["DailyUsage"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -1335,6 +1483,98 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    read_usage_api_v1_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Usage"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_index_health_api_v1_index_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexHealthResponse"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_index_api_v1_index_health_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexHealthResponse"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
