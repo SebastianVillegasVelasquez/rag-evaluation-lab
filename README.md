@@ -102,6 +102,16 @@ configuration cuts it and searches only in it. Nothing is indexed until the oper
 confirms it, and what is not confirmed expires after 24 hours. A scanned PDF has no text,
 so it is rejected.
 
+### Watch the system
+
+The Overview page also needs the operator key. It shows the queries, their latency, the last
+evaluation and the health of the index, which compares it with the documents and counts:
+
+- chunks whose document no longer exists,
+- chunks with repeated text,
+- documents modified after they were indexed, or not indexed at all,
+- chunks created with another embedding model.
+
 ### Measure the answers
 
 `rag evaluate` only measures the search. This command also answers the 30 questions, and
