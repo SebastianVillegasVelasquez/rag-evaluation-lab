@@ -1,7 +1,10 @@
 import './SampleQuestions.css'
 
 const SAMPLES = [
-  { question: 'Can users keep reading a table while VACUUM FULL is running?' },
+  {
+    question:
+      'Can a hash index speed up a query with a greater-than condition?',
+  },
   { question: 'Can turning off synchronous commit corrupt my database?' },
   {
     question: 'How do I set up replication in MySQL 8?',
