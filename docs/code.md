@@ -22,6 +22,7 @@ document and a question go through it:
 | `retrieval_evaluation.py` | Runs every question through the search and the reranker |
 | `answer_evaluation.py` | Answers every question and has the answer judged |
 | `judge.py` | Scores an answer with RAGAS |
+| `range_judge.py` | Scores the context with the position of the chunks |
 | `verdict.py` | Compares the scores with their thresholds |
 | `evaluation_store.py` | Stores the evaluations |
 | `lab.py` | The part of the API that shows the evaluations |
@@ -57,6 +58,7 @@ The laboratory is in [`web/src/lab`](../web/src/lab):
 | `LabPage.tsx` | Puts the parts of the page together |
 | `evaluations.ts` | Decides which evaluations are shown and compared |
 | `ConfigurationTable.tsx` | Compares the configurations with the thresholds |
+| `JudgeComparison.tsx` | Compares the two judges of the context |
 | `History.tsx` | Draws how the scores changed |
 | `WorstAnswers.tsx` | Shows the worst answers with their context |
 

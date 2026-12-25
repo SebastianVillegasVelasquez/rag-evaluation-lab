@@ -5,12 +5,14 @@ import { type SubmitEvent, useState } from 'react'
 
 import {
   type Configuration,
+  type ContextJudge,
   useGoldenSet,
   useStartEvaluations,
 } from '../api/lab'
 import { ApiError } from '../api/request'
 import { Button } from '../components/Button'
 import { ConfigurationPicker } from '../components/ConfigurationPicker'
+import { ContextJudgePicker } from './ContextJudgePicker'
 import { KeyForm } from '../operator/KeyForm'
 import { useOperatorKey } from '../operator/operatorKey'
 
@@ -23,6 +25,7 @@ export function EvaluationForm({ configurations }: EvaluationFormProps) {
   const start = useStartEvaluations()
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [judge, setJudge] = useState<ContextJudge>('llm')
   // Empty means all the questions.
   const [limit, setLimit] = useState('')
 
@@ -44,14 +47,18 @@ export function EvaluationForm({ configurations }: EvaluationFormProps) {
 
   const { question_count, llm_calls_per_question } = goldenSet.data
   const questions = limit ? Number(limit) : question_count
-  const calls = selectedIds.length * questions * llm_calls_per_question
+  const calls = selectedIds.length * questions * llm_calls_per_question[judge]
   const isValid =
     Number.isInteger(questions) && questions >= 1 && questions <= question_count
 
   function submit(event: SubmitEvent) {
     event.preventDefault()
     start.mutate(
-      { configuration_ids: selectedIds, question_limit: questions },
+      {
+        configuration_ids: selectedIds,
+        question_limit: questions,
+        context_judge: judge,
+      },
       {
         onSuccess: () => {
           setSelectedIds([])
@@ -68,6 +75,11 @@ export function EvaluationForm({ configurations }: EvaluationFormProps) {
         configurations={configurations}
         selectedIds={selectedIds}
         onChange={setSelectedIds}
+      />
+      <ContextJudgePicker
+        title="Who judges the context"
+        selected={judge}
+        onChange={setJudge}
       />
       <div>
         <label className="label" htmlFor="question-limit">

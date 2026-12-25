@@ -1101,6 +1101,24 @@
         ],
         "title": "Body_upload_api_v1_uploads_post"
       },
+      "CallsResponse": {
+        "properties": {
+          "llm": {
+            "type": "integer",
+            "title": "Llm"
+          },
+          "ranges": {
+            "type": "integer",
+            "title": "Ranges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "llm",
+          "ranges"
+        ],
+        "title": "CallsResponse"
+      },
       "Check": {
         "properties": {
           "name": {
@@ -1349,6 +1367,16 @@
             ],
             "title": "Question Limit",
             "description": "Only the first questions, to save quota."
+          },
+          "context_judge": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "ranges"
+            ],
+            "title": "Context Judge",
+            "description": "The ranges spend less quota.",
+            "default": "llm"
           }
         },
         "type": "object",
@@ -1438,6 +1466,15 @@
             "type": "string",
             "title": "Llm Model"
           },
+          "context_judge": {
+            "type": "string",
+            "enum": [
+              "llm",
+              "ranges"
+            ],
+            "title": "Context Judge",
+            "description": "Who scores the precision and the recall of the context."
+          },
           "metrics": {
             "items": {
               "$ref": "#/components/schemas/MetricResponse"
@@ -1478,6 +1515,7 @@
           "question_count",
           "answered_count",
           "llm_model",
+          "context_judge",
           "metrics",
           "verdict"
         ],
@@ -1590,9 +1628,8 @@
             "title": "Question Count"
           },
           "llm_calls_per_question": {
-            "type": "integer",
-            "title": "Llm Calls Per Question",
-            "description": "Approximate."
+            "$ref": "#/components/schemas/CallsResponse",
+            "description": "Approximate, by who judges the context."
           }
         },
         "type": "object",

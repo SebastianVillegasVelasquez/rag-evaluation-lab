@@ -1,10 +1,17 @@
-import type { MetricScore } from '../api/lab'
+import type { ContextJudge, MetricScore } from '../api/lab'
 
 export const METRIC_NAMES: Record<MetricScore['metric'], string> = {
   faithfulness: 'Faithfulness',
   answer_relevancy: 'Answer relevancy',
   context_precision: 'Context precision',
   context_recall: 'Context recall',
+}
+
+export const CONTEXT_JUDGES: ContextJudge[] = ['llm', 'ranges']
+
+export const JUDGE_NAMES: Record<ContextJudge, string> = {
+  llm: 'Language model',
+  ranges: 'Ranges of the fragments',
 }
 
 export function isBelowThreshold({ margin }: MetricScore): boolean {

@@ -81,7 +81,7 @@ async def runner(app, engine, judge, monkeypatch):
         app.state.settings,
         Retriever(None, FakeEmbedder(), FakeReranker(), 5, 3),
         store,
-        load_judge=lambda settings, embedder: judge,
+        load_judge=lambda settings, embedder, context_judge: judge,
     )
     runner = JobRunner(engine, [JobQueue(store, handler.run)], poll_seconds=0.02)
     runner.start()
@@ -106,7 +106,7 @@ async def wait_for(client, status):
 async def test_the_golden_set_says_what_an_evaluation_costs(client):
     golden_set = (await client.get("/golden-set")).json()
     assert golden_set["question_count"] == 30
-    assert golden_set["llm_calls_per_question"] == 10
+    assert golden_set["llm_calls_per_question"] == {"llm": 10, "ranges": 6}
 
 
 async def test_an_evaluation_runs_in_the_background(client, index, runner, judge):
@@ -117,6 +117,15 @@ async def test_an_evaluation_runs_in_the_background(client, index, runner, judge
     evaluation = await wait_for(client, "completed")
     assert (evaluation["answered_count"], evaluation["verdict"]) == (2, "pass")
     assert len(judge.questions) == 2
+
+
+async def test_the_ranges_receive_the_evidence_of_the_questions(
+    client, index, runner, judge
+):
+    await start(client, context_judge="ranges")
+    evaluation = await wait_for(client, "completed")
+    assert evaluation["context_judge"] == "ranges"
+    assert all(question.evidence for question in judge.questions)
 
 
 async def test_only_what_is_indexed_can_be_evaluated(client):

@@ -41,6 +41,17 @@ uv run rag evaluate-answers              # about 300 calls to the model
 ```
 
 It uses the key of Groq in `.env`, and a model that accepts `reasoning_effort`.
+
+The context can be judged in two ways, chosen in the form of the Lab or with
+`--context-judge`:
+
+- `llm`: the language model reads the chunks. About 10 calls for each question.
+- `ranges`: each chunk has a start and a length in its document, and is compared with the
+  position of the quote that has the answer. About 6 calls, all of them to write the answer
+  and to judge it.
+
+The Lab compares both when they had the same questions and the same model.
+
 Every answer is stored when it is scored. If the quota runs out, repeat the command with
 `--resume` and the number of the evaluation. The results are at
 <http://localhost:5173/lab>.

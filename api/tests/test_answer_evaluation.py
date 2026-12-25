@@ -23,6 +23,7 @@ SETUP = Setup(
     search_limit=5,
     rerank_limit=3,
     min_rerank_score=None,
+    context_judge="llm",
 )
 QUESTIONS = [Question(id, f"{id}?", "A GIN index", evidence=()) for id in ("q1", "q2")]
 GOOD = {
@@ -45,8 +46,8 @@ class FakeJudge:
         self.judgements = list(judgements)
         self.questions = []
 
-    async def score(self, question, answer, contexts, reference):
-        self.questions.append(question)
+    async def score(self, question, answer, chunks):
+        self.questions.append(question.id)
         self.answer = answer
         judgement = self.judgements.pop(0)
         if isinstance(judgement, BaseException):
@@ -87,7 +88,7 @@ async def test_only_what_is_missing_is_repeated(store):
 
     judge = FakeJudge(Judgement(GOOD, None))
     await run(store, evaluation_id, judge)
-    assert judge.questions == ["q2?"]
+    assert judge.questions == ["q2"]
     assert (await store.get(evaluation_id)).status == "completed"
 
 

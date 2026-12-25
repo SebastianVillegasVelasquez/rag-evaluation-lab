@@ -9,7 +9,9 @@ from rag_system.settings import ApiSettings
 
 pytestmark = pytest.mark.integration
 
-SETUP = Setup("simple-512-30", "abc", 2, "model", "embedder", "reranker", 5, 3, None)
+SETUP = Setup(
+    "simple-512-30", "abc", 2, "model", "embedder", "reranker", 5, 3, None, "llm"
+)
 
 
 def build_answer(question_id, recall):

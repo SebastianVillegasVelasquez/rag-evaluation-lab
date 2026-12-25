@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import {
   type Configuration,
+  type ContextJudge,
   type Evaluation,
   useConfigurations,
   useEvaluations,
@@ -14,9 +15,17 @@ import { PageHeading } from '../components/PageHeading'
 import { Section } from '../components/Section'
 import { EvaluationForm } from './EvaluationForm'
 import { ConfigurationTable } from './ConfigurationTable'
-import { areComparable, buildRows, findHistory } from './evaluations'
+import { ContextJudgePicker } from './ContextJudgePicker'
+import {
+  areComparable,
+  buildRows,
+  findHistory,
+  findJudgePairs,
+  isJudgedBy,
+} from './evaluations'
 import { formatDate } from '../format'
 import { History } from './History'
+import { JudgeComparison } from './JudgeComparison'
 import { StoppedNotice } from './StoppedNotice'
 import { VerdictRules } from './VerdictRules'
 import { WorstAnswers } from './WorstAnswers'
@@ -64,11 +73,21 @@ type ResultsProps = {
   evaluations: Evaluation[]
 }
 
-function Results({ configurations, evaluations }: ResultsProps) {
+function Results({
+  configurations,
+  evaluations: allEvaluations,
+}: ResultsProps) {
   const [chosenId, setChosenId] = useState<string>()
+  const [chosenJudge, setChosenJudge] = useState<ContextJudge>()
 
+  // Until the visitor chooses, the judge of the last evaluation.
+  const judge = chosenJudge ?? allEvaluations[0]?.context_judge ?? 'llm'
+  const evaluations = allEvaluations.filter(isJudgedBy(judge))
   const [lastEvaluation] = evaluations
   if (!lastEvaluation) return <NoEvaluations configurations={configurations} />
+
+  const hasBothJudges = evaluations.length < allEvaluations.length
+  const judgePairs = findJudgePairs(configurations, allEvaluations)
 
   const rows = buildRows(configurations, evaluations)
   const finished = rows.flatMap((row) => row.finished ?? [])
@@ -86,8 +105,16 @@ function Results({ configurations, evaluations }: ResultsProps) {
       >
         The same questions, asked to every way of cutting the manual. Last
         evaluation: {formatDate(lastEvaluation.created_at)}, judged by{' '}
-        {lastEvaluation.llm_model}.
+        {lastEvaluation.llm_model}
+        {judge === 'ranges' && ', and the context by ranges'}.
       </PageHeading>
+      {hasBothJudges && (
+        <ContextJudgePicker
+          title="Evaluations with the context judged by"
+          selected={judge}
+          onChange={setChosenJudge}
+        />
+      )}
 
       {rows.map(
         ({ latest }) =>
@@ -107,7 +134,7 @@ function Results({ configurations, evaluations }: ResultsProps) {
           their scores cannot be compared.
         </p>
       )}
-      <VerdictRules />
+      <VerdictRules contextJudge={judge} />
 
       {selected && (
         <>
@@ -131,6 +158,11 @@ function Results({ configurations, evaluations }: ResultsProps) {
             <WorstAnswers key={selected.id} evaluation={selected} />
           </Section>
         </>
+      )}
+      {judgePairs.length > 0 && (
+        <Section title="The two judges of the context, compared">
+          <JudgeComparison pairs={judgePairs} />
+        </Section>
       )}
       <Section title="New evaluation">
         <EvaluationForm configurations={configurations} />

@@ -12,6 +12,7 @@ export type EvaluatedAnswer = Schemas['AnswerResponse']
 export type MetricScore = Schemas['MetricResponse']
 type GoldenSet = Schemas['GoldenSetResponse']
 type EvaluationRequest = Schemas['EvaluationRequest']
+export type ContextJudge = Evaluation['context_judge']
 export type Verdict = NonNullable<Evaluation['verdict']>
 
 const REFRESH_WHILE_ACTIVE_MS = 5000

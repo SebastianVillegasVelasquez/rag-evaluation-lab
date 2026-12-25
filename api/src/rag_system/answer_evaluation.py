@@ -7,9 +7,20 @@ from typing import TYPE_CHECKING
 
 from groq import AsyncGroq, RateLimitError
 
-from rag_system.answering import find_fragments, generate
-from rag_system.evaluation_store import EvaluatedAnswer, EvaluationStore, Setup
-from rag_system.golden_set import Question, golden_set_version
+from rag_system.answering import find_chunks, generate, name_fragments
+from rag_system.documents import load_documents
+from rag_system.evaluation_store import (
+    ContextJudge,
+    EvaluatedAnswer,
+    EvaluationStore,
+    Setup,
+)
+from rag_system.golden_set import (
+    Question,
+    golden_set_version,
+    load_golden_set,
+    load_questions,
+)
 from rag_system.prompt import NO_ANSWER
 from rag_system.retrieval import Retriever
 from rag_system.settings import AnswerSettings
@@ -18,9 +29,9 @@ if TYPE_CHECKING:
     # RAGAS takes long to load, and the API only needs it to evaluate.
     from rag_system.judge import Judge
 
-# The answer, two for faithfulness, three for relevancy, three for precision (one
-# per chunk) and one for recall.
-LLM_CALLS_PER_QUESTION = 10
+# The answer, two for faithfulness and three for relevancy. If the language model
+# also judges the context, three for precision (one per chunk) and one for recall.
+LLM_CALLS_PER_QUESTION: dict[ContextJudge, int] = {"llm": 10, "ranges": 6}
 
 NO_ANSWER_TEXT = "The documents do not contain the answer."
 
@@ -66,14 +77,14 @@ class AnswerEvaluator:
         )
 
     async def _evaluate(self, question: Question) -> EvaluatedAnswer:
-        fragments = await find_fragments(self.retriever, question.text)
+        ranked = await find_chunks(self.retriever, question.text)
+        fragments = name_fragments(ranked)
         pieces = generate(self.llm, self.llm_model, question.text, fragments)
         answer = clean_answer("".join([piece async for piece in pieces]))
         scores, error = await self.judge.score(
-            question=question.text,
+            question=question,
             answer=answer,
-            contexts=[fragment.text for fragment in fragments],
-            reference=question.reference,
+            chunks=[chunk for chunk, _ in ranked],
         )
         return EvaluatedAnswer(
             question_id=question.id,
@@ -86,8 +97,21 @@ class AnswerEvaluator:
         )
 
 
+def select_questions(
+    settings: AnswerSettings, context_judge: ContextJudge, limit: int | None
+) -> list[Question]:
+    """Only the ranges need to find the evidence in the documents."""
+    if context_judge == "llm":
+        return load_questions(settings.golden_set)[:limit]
+    documents = load_documents(settings.corpus_dir)
+    return load_golden_set(settings.golden_set, documents)[:limit]
+
+
 def build_setup(
-    settings: AnswerSettings, configuration_id: str, question_count: int
+    settings: AnswerSettings,
+    configuration_id: str,
+    question_count: int,
+    context_judge: ContextJudge,
 ) -> Setup:
     return Setup(
         configuration_id=configuration_id,
@@ -99,6 +123,7 @@ def build_setup(
         search_limit=settings.search_limit,
         rerank_limit=settings.rerank_limit,
         min_rerank_score=settings.min_rerank_score,
+        context_judge=context_judge,
     )
 
 
