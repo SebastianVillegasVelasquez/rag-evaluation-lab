@@ -1,6 +1,7 @@
 .header {
   display: flex;
   align-items: center;
+  gap: var(--space-5);
   height: 68px;
 }
 
@@ -9,4 +10,22 @@
   font: 700 20px/28px var(--serif);
   letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+.header-links {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.header-links a {
+  padding: var(--space-2) 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.header-links a:hover,
+.header-links a[aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }

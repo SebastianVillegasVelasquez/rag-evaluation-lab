@@ -1,0 +1,110 @@
+.configurations {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.configurations th,
+.configurations td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  text-align: left;
+}
+
+.configurations th:first-child {
+  padding-left: var(--space-3);
+  font-weight: inherit;
+}
+
+.configurations thead th {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ink);
+  vertical-align: bottom;
+}
+
+.configurations th > .caption {
+  display: block;
+}
+
+.configurations tbody tr {
+  height: 66px;
+  border-bottom: 1px solid var(--line);
+}
+
+.configurations button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--cobalt);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.configurations button:hover {
+  color: var(--cobalt-deep);
+}
+
+.configuration-selected {
+  background: var(--sheet);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.configurations .configuration-selected button {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.configurations progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-1);
+  accent-color: var(--ink);
+}
+
+/* The header has the name of the metric, except on a phone. */
+.configuration-label {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .configurations,
+  .configurations tbody {
+    display: block;
+  }
+
+  /* Hidden, but still read by a screen reader. */
+  .configurations thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .configurations tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px var(--space-3);
+    height: auto;
+    padding: var(--space-3) 12px;
+  }
+
+  .configurations tbody th:first-child,
+  .configurations tbody td {
+    padding: 0;
+  }
+
+  .configurations tbody th,
+  .configuration-wide {
+    grid-column: 1 / -1;
+  }
+
+  .configuration-split {
+    display: none;
+  }
+
+  .configuration-label {
+    display: block;
+  }
+}

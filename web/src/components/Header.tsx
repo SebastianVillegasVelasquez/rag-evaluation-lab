@@ -1,11 +1,17 @@
 import './Header.css'
 
+import { Link, NavLink } from 'react-router'
+
 export function Header() {
   return (
     <header className="header wrap">
-      <a className="header-name" href="/">
+      <Link className="header-name" to="/">
         RAG System
-      </a>
+      </Link>
+      <nav className="header-links label" aria-label="Main">
+        <NavLink to="/ask">Ask</NavLink>
+        <NavLink to="/lab">Lab</NavLink>
+      </nav>
     </header>
   )
 }

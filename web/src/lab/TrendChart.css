@@ -1,0 +1,51 @@
+.chart {
+  position: relative;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.chart text {
+  fill: var(--ink-muted);
+  font: 400 13px var(--sans);
+}
+
+.chart polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.chart circle {
+  fill: var(--ink);
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+.chart-grid {
+  stroke: var(--line);
+}
+
+.chart-cursor {
+  stroke: var(--ink-muted);
+}
+
+.chart-threshold {
+  stroke: var(--ink-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.chart-tooltip {
+  position: absolute;
+  right: 0;
+  bottom: 40px;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--ground);
+  pointer-events: none;
+}

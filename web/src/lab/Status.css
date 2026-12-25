@@ -1,0 +1,24 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.status svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.status-review {
+  color: var(--review);
+}
+
+.status-fail {
+  color: var(--fail);
+}
+
+.status-none {
+  color: var(--ink-muted);
+}

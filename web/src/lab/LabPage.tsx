@@ -1,0 +1,148 @@
+import './LabPage.css'
+
+import { useState } from 'react'
+
+import {
+  type Configuration,
+  type Evaluation,
+  useConfigurations,
+  useEvaluations,
+} from '../api/lab'
+import { Button } from '../components/Button'
+import { ErrorNotice } from '../components/ErrorNotice'
+import { PageHeading } from '../components/PageHeading'
+import { ConfigurationTable } from './ConfigurationTable'
+import { areComparable, buildRows, findHistory } from './evaluations'
+import { formatDate } from './format'
+import { History } from './History'
+import { StoppedNotice } from './StoppedNotice'
+import { VerdictRules } from './VerdictRules'
+import { WorstAnswers } from './WorstAnswers'
+
+export function LabPage() {
+  const configurations = useConfigurations()
+  const evaluations = useEvaluations()
+
+  if (configurations.data && evaluations.data) {
+    return (
+      <Results
+        configurations={configurations.data}
+        evaluations={evaluations.data}
+      />
+    )
+  }
+  if (configurations.isError || evaluations.isError) {
+    function retry() {
+      void configurations.refetch()
+      void evaluations.refetch()
+    }
+    return (
+      <>
+        <PageHeading title="The scores did not load">
+          The evaluations themselves are not affected.
+        </PageHeading>
+        <ErrorNotice
+          title="No response from the server"
+          action={<Button onClick={retry}>Retry loading</Button>}
+        >
+          Check your connection, then try again. This only reads saved results.
+        </ErrorNotice>
+      </>
+    )
+  }
+  return (
+    <PageHeading title="Loading the evaluations">
+      <span role="status">Reading the scores of every configuration.</span>
+    </PageHeading>
+  )
+}
+
+type ResultsProps = {
+  configurations: Configuration[]
+  evaluations: Evaluation[]
+}
+
+function Results({ configurations, evaluations }: ResultsProps) {
+  const [chosenId, setChosenId] = useState<string>()
+
+  const [lastEvaluation] = evaluations
+  if (!lastEvaluation) return <NoEvaluations />
+
+  const rows = buildRows(configurations, evaluations)
+  const finished = rows.flatMap((row) => row.finished ?? [])
+  const selected =
+    finished.find((item) => item.configuration_id === chosenId) ?? finished[0]
+  const passing = finished.filter(({ verdict }) => verdict === 'pass')
+  const areAllComparable = finished.every((item) =>
+    areComparable(item, finished[0]!),
+  )
+
+  return (
+    <>
+      <PageHeading
+        title={`${passing.length} of ${configurations.length} configurations pass`}
+      >
+        The same questions, asked to every way of cutting the manual. Last
+        evaluation: {formatDate(lastEvaluation.started_at)}, judged by{' '}
+        {lastEvaluation.llm_model}.
+      </PageHeading>
+
+      {rows.map(
+        ({ latest }) =>
+          latest?.status === 'failed' && (
+            <StoppedNotice key={latest.id} evaluation={latest} />
+          ),
+      )}
+      <ConfigurationTable
+        rows={rows}
+        metrics={lastEvaluation.metrics}
+        selectedId={selected?.configuration_id}
+        onSelect={setChosenId}
+      />
+      {!areAllComparable && (
+        <p className="lab-warning caption">
+          These evaluations did not use the same questions or the same judge, so
+          their scores cannot be compared.
+        </p>
+      )}
+      <VerdictRules />
+
+      {selected && (
+        <>
+          <section className="lab-section">
+            <h2>
+              Scores of <Id evaluation={selected} /> over time
+            </h2>
+            <History evaluations={findHistory(selected, evaluations)} />
+          </section>
+          <section className="lab-section">
+            <h2>
+              Worst answers of <Id evaluation={selected} />
+            </h2>
+            {/* The key starts again from the worst one. */}
+            <WorstAnswers key={selected.id} evaluation={selected} />
+          </section>
+        </>
+      )}
+    </>
+  )
+}
+
+function Id({ evaluation }: { evaluation: Evaluation }) {
+  return <span className="lab-id">{evaluation.configuration_id}</span>
+}
+
+function NoEvaluations() {
+  return (
+    <>
+      <PageHeading title="No evaluations yet">
+        Each one scores the answers of a configuration against four thresholds.
+      </PageHeading>
+      <p>
+        Run <code className="code">uv run rag evaluate-answers</code> in the{' '}
+        <code className="code">api</code> folder. Its progress and its scores
+        appear here.
+      </p>
+    </>
+  )
+}

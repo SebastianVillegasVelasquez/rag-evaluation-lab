@@ -43,15 +43,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/configurations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Configurations */
+        get: operations["list_configurations_api_v1_configurations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Evaluations
+         * @description The most recent one first.
+         */
+        get: operations["list_evaluations_api_v1_evaluations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{evaluation_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Answers
+         * @description The worst one first.
+         */
+        get: operations["list_answers_api_v1_evaluations__evaluation_id__answers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AnswerEvent: components["schemas"]["FragmentsEvent"] | components["schemas"]["TextEvent"] | components["schemas"]["NoAnswerEvent"] | components["schemas"]["DoneEvent"] | components["schemas"]["ErrorEvent"];
+        /** AnswerResponse */
+        AnswerResponse: {
+            /** Question Id */
+            question_id: string;
+            /** Question */
+            question: string;
+            /** Reference */
+            reference: string;
+            /** Answer */
+            answer: string;
+            /** Fragments */
+            fragments: components["schemas"]["Fragment"][];
+            /** Metrics */
+            metrics: components["schemas"]["MetricResponse"][];
+        };
         /** AskRequest */
         AskRequest: {
             /** Question */
             question: string;
+        };
+        /** ConfigurationResponse */
+        ConfigurationResponse: {
+            /** Id */
+            id: string;
+            /**
+             * Size
+             * @description In characters, like the overlap.
+             */
+            size: number;
+            /** Overlap */
+            overlap: number;
+            /** Is Production */
+            is_production: boolean;
         };
         /** DoneEvent */
         DoneEvent: {
@@ -77,6 +163,45 @@ export interface components {
              * @constant
              */
             type: "error";
+        };
+        /** EvaluationResponse */
+        EvaluationResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "incomplete" | "failed";
+            /** Failure Reason */
+            failure_reason: ("llm_quota" | "interrupted" | "internal") | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Configuration Id */
+            configuration_id: string;
+            /** Golden Set Version */
+            golden_set_version: string;
+            /** Question Count */
+            question_count: number;
+            /** Answered Count */
+            answered_count: number;
+            /** Llm Model */
+            llm_model: string;
+            /**
+             * Metrics
+             * @description Averages of the answers.
+             */
+            metrics: components["schemas"]["MetricResponse"][];
+            /**
+             * Verdict
+             * @description Null if it has not finished.
+             */
+            verdict: ("pass" | "review" | "fail") | null;
         };
         /**
          * Fragment
@@ -112,6 +237,23 @@ export interface components {
         HealthResponse: {
             /** Status */
             status: string;
+        };
+        /** MetricResponse */
+        MetricResponse: {
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "faithfulness" | "answer_relevancy" | "context_precision" | "context_recall";
+            /** Score */
+            score: number | null;
+            /** Threshold */
+            threshold: number;
+            /**
+             * Margin
+             * @description Distance to the threshold, negative when it is not reached.
+             */
+            margin: number | null;
         };
         /**
          * NoAnswerEvent
@@ -201,6 +343,77 @@ export interface operations {
                 };
                 content: {
                     "application/jsonl": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_configurations_api_v1_configurations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationResponse"][];
+                };
+            };
+        };
+    };
+    list_evaluations_api_v1_evaluations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationResponse"][];
+                };
+            };
+        };
+    };
+    list_answers_api_v1_evaluations__evaluation_id__answers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerResponse"][];
                 };
             };
             /** @description Validation Error */

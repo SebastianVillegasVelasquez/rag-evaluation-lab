@@ -1,0 +1,17 @@
+.history {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-3);
+}
+
+.history figure {
+  margin: 0;
+}
+
+.history figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}

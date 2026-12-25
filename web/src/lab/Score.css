@@ -1,0 +1,36 @@
+.score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.score svg {
+  overflow: visible;
+}
+
+.score-line {
+  stroke: var(--line);
+}
+
+.score-threshold {
+  stroke: var(--ink-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.score circle {
+  fill: var(--ink);
+}
+
+/* Hollow, so that it does not depend on the colour. */
+.score-below circle {
+  fill: var(--ground);
+  stroke: var(--fail);
+  stroke-width: 2;
+}
+
+.score-below {
+  color: var(--fail);
+  font-weight: 600;
+}
