@@ -1,6 +1,6 @@
 """The chunks in PostgreSQL. Every configuration has its own table."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 import numpy as np
 from pgvector.sqlalchemy import Vector
@@ -11,6 +11,7 @@ from sqlalchemy import (
     Text,
     delete,
     exists,
+    func,
     insert,
     select,
 )
@@ -102,6 +103,23 @@ class ChunkRepository:
         )
         async with self._engine.connect() as connection:
             return [Chunk(*row) for row in await connection.execute(query)]
+
+    async def count_shared_texts(
+        self, texts: Collection[str], minimum: float, limit: int
+    ) -> dict[str, int]:
+        """Counts how many of the texts each document has, most of them first."""
+        table = self._table
+        shared = func.count(table.c.text.distinct())
+        query = (
+            select(table.c.document_id, shared)
+            .where(table.c.text.in_(texts))
+            .group_by(table.c.document_id)
+            .having(shared >= minimum)
+            .order_by(shared.desc())
+            .limit(limit)
+        )
+        async with self._engine.connect() as connection:
+            return {id: count for id, count in await connection.execute(query)}
 
     def _delete(self, document_id: str):
         return delete(self._table).where(self._table.c.document_id == document_id)
