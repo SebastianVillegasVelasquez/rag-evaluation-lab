@@ -490,6 +490,13 @@ export interface components {
              */
             file: string;
         };
+        /** CallsResponse */
+        CallsResponse: {
+            /** Llm */
+            llm: number;
+            /** Ranges */
+            ranges: number;
+        };
         /** Check */
         Check: {
             /**
@@ -633,6 +640,13 @@ export interface components {
              * @description Only the first questions, to save quota.
              */
             question_limit?: number | null;
+            /**
+             * Context Judge
+             * @description The ranges spend less quota.
+             * @default llm
+             * @enum {string}
+             */
+            context_judge: "llm" | "ranges";
         };
         /** EvaluationResponse */
         EvaluationResponse: {
@@ -669,6 +683,12 @@ export interface components {
             answered_count: number;
             /** Llm Model */
             llm_model: string;
+            /**
+             * Context Judge
+             * @description Who scores the precision and the recall of the context.
+             * @enum {string}
+             */
+            context_judge: "llm" | "ranges";
             /**
              * Metrics
              * @description Averages of the answers.
@@ -730,11 +750,8 @@ export interface components {
             version: string;
             /** Question Count */
             question_count: number;
-            /**
-             * Llm Calls Per Question
-             * @description Approximate.
-             */
-            llm_calls_per_question: number;
+            /** @description Approximate, by who judges the context. */
+            llm_calls_per_question: components["schemas"]["CallsResponse"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {

@@ -1,0 +1,43 @@
+.judges {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  border-collapse: collapse;
+}
+
+.judges th,
+.judges td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  text-align: left;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.judges tbody th {
+  font-weight: inherit;
+}
+
+.judges th .caption {
+  display: block;
+}
+
+.judges tbody {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 700px) {
+  .judges th,
+  .judges td {
+    padding-right: var(--space-2);
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .judges thead th {
+    overflow-wrap: normal;
+  }
+
+  .judges .code {
+    white-space: normal;
+  }
+}

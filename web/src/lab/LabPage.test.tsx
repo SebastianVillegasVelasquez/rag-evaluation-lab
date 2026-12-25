@@ -34,6 +34,7 @@ function buildEvaluation(changes: Partial<Evaluation>): Evaluation {
     question_count: 30,
     answered_count: 30,
     llm_model: 'judge-model',
+    context_judge: 'llm',
     metrics: buildMetrics(0.8),
     verdict: 'pass',
     ...changes,
@@ -70,7 +71,7 @@ function show(evaluations?: Evaluation[], startStatus = 202) {
       return Response.json({
         version: 'v1',
         question_count: 30,
-        llm_calls_per_question: 10,
+        llm_calls_per_question: { llm: 10, ranges: 6 },
       })
     }
     if (path.endsWith('/configurations')) return Response.json(CONFIGURATIONS)
@@ -226,6 +227,7 @@ it('says what an evaluation costs before starting it', async () => {
   expect(JSON.parse(requests[0]!.body!)).toEqual({
     configuration_ids: ['simple-512-30', 'simple-512-50'],
     question_limit: 3,
+    context_judge: 'llm',
   })
 })
 
@@ -282,4 +284,48 @@ it('lets only the operator cancel and complete evaluations', async () => {
     '/api/v1/evaluations/9/cancel',
     '/api/v1/evaluations/7/retry',
   ])
+})
+
+it('compares the two judges of the context', async () => {
+  show([
+    buildEvaluation({
+      id: 2,
+      context_judge: 'ranges',
+      metrics: buildMetrics(0.4),
+      verdict: 'fail',
+    }),
+    buildEvaluation({ id: 1 }),
+  ])
+  // The table has the judge of the last evaluation until another one is chosen.
+  expect(await screen.findByText('0 of 3 configurations pass')).toBeVisible()
+  const heading = screen.getByRole('heading', { name: /two judges/ })
+  const comparison = within(heading.closest('section')!)
+  expect(comparison.getByRole('row', { name: /Ranges .*0.40/ })).toBeVisible()
+  expect(comparison.getByRole('row', { name: /model .*0.80/ })).toBeVisible()
+
+  await userEvent.click(screen.getByLabelText('Language model'))
+  expect(screen.getByText('1 of 3 configurations pass')).toBeVisible()
+})
+
+it('does not compare judges that had other questions', async () => {
+  show([
+    buildEvaluation({ id: 2, context_judge: 'ranges', question_count: 3 }),
+    buildEvaluation({ id: 1 }),
+  ])
+  await screen.findByText('1 of 3 configurations pass')
+  expect(screen.queryByRole('heading', { name: /two judges/ })).toBeNull()
+})
+
+it('says that the ranges spend less', async () => {
+  const requests = show([])
+  await enterKey()
+  await userEvent.click(screen.getByLabelText(/simple-512-30/))
+  await userEvent.click(screen.getByLabelText('Ranges of the fragments'))
+  expect(
+    screen.getByText('About 180 calls to the language model.'),
+  ).toBeVisible()
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Start evaluation' }),
+  )
+  expect(JSON.parse(requests[0]!.body!).context_judge).toBe('ranges')
 })

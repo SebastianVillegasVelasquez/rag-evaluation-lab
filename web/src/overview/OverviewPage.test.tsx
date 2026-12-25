@@ -47,6 +47,7 @@ const EVALUATION: Evaluation = {
   question_count: 30,
   answered_count: 30,
   llm_model: 'judge-model',
+  context_judge: 'llm',
   metrics: [
     { metric: 'faithfulness', score: 0.9, threshold: 0.85, margin: 0.05 },
   ],
