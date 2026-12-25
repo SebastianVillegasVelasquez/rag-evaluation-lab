@@ -114,8 +114,10 @@ evaluation and the health of the index, which compares it with the documents and
 
 ### Measure the answers
 
-`rag evaluate` only measures the search. This command also answers the 30 questions, and
-the same language model judges the answers with [RAGAS](https://docs.ragas.io):
+`rag evaluate` only measures the search. An evaluation also answers the 30 questions, and
+the same language model judges the answers with [RAGAS](https://docs.ragas.io). The operator
+starts it in the Lab, for one or more configurations, and can cancel it or complete what is
+missing. The command line does the same:
 
 ```sh
 cd api

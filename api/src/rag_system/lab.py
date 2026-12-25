@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from rag_system.answer_evaluation import LLM_CALLS_PER_QUESTION
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.evaluation_store import (
     Evaluation,
@@ -14,6 +15,7 @@ from rag_system.evaluation_store import (
     Status,
 )
 from rag_system.events import Fragment
+from rag_system.golden_set import golden_set_version, load_questions
 from rag_system.verdict import (
     THRESHOLDS,
     Metric,
@@ -35,6 +37,12 @@ class ConfigurationResponse(BaseModel):
     is_production: bool
 
 
+class GoldenSetResponse(BaseModel):
+    version: str
+    question_count: int
+    llm_calls_per_question: int = Field(description="Approximate.")
+
+
 class MetricResponse(BaseModel):
     metric: Metric
     score: float | None
@@ -48,7 +56,9 @@ class EvaluationResponse(BaseModel):
     id: int
     status: Status
     failure_reason: FailureReason | None
-    started_at: datetime
+    in_background: bool = Field(description="The API runs it, not a console.")
+    cancel_requested: bool
+    created_at: datetime
     finished_at: datetime | None
     configuration_id: str
     golden_set_version: str
@@ -86,6 +96,17 @@ async def list_configurations() -> list[ConfigurationResponse]:
         )
         for configuration in CONFIGURATIONS.values()
     ]
+
+
+@router.get("/golden-set")
+async def describe_golden_set(request: Request) -> GoldenSetResponse:
+    """The questions of the next evaluations, and what each one costs."""
+    path = request.app.state.settings.golden_set
+    return GoldenSetResponse(
+        version=golden_set_version(path),
+        question_count=len(load_questions(path)),
+        llm_calls_per_question=LLM_CALLS_PER_QUESTION,
+    )
 
 
 @router.get("/evaluations")
@@ -127,7 +148,9 @@ def describe_evaluation(
         id=evaluation.id,
         status=evaluation.status,
         failure_reason=evaluation.failure_reason,
-        started_at=evaluation.started_at,
+        in_background=evaluation.in_background,
+        cancel_requested=evaluation.cancel_requested,
+        created_at=evaluation.created_at,
         finished_at=evaluation.finished_at,
         configuration_id=evaluation.setup.configuration_id,
         golden_set_version=evaluation.setup.golden_set_version,

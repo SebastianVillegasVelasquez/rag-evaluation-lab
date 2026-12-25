@@ -24,7 +24,9 @@ function buildEvaluation(changes: Partial<Evaluation>): Evaluation {
     id: 1,
     status: 'completed',
     failure_reason: null,
-    started_at: '2026-12-24T10:00:00Z',
+    in_background: true,
+    cancel_requested: false,
+    created_at: '2026-12-24T10:00:00Z',
     finished_at: '2026-12-24T11:00:00Z',
     configuration_id: 'recursive-256-20',
     golden_set_version: 'v1',
@@ -112,11 +114,11 @@ it('shows the answers of the chosen configuration', async () => {
 
 it('draws only the evaluations that can be compared', async () => {
   show([
-    buildEvaluation({ id: 3, started_at: '2026-12-24T10:00:00Z' }),
+    buildEvaluation({ id: 3, created_at: '2026-12-24T10:00:00Z' }),
     buildEvaluation({ id: 2, llm_model: 'other-judge' }),
     buildEvaluation({
       id: 1,
-      started_at: '2026-12-20T10:00:00Z',
+      created_at: '2026-12-20T10:00:00Z',
       metrics: buildMetrics(null),
     }),
   ])

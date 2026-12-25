@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from rag_system.job_runner import JobRunner
+from rag_system.job_runner import JobQueue, JobRunner
 from rag_system.job_store import JobError, JobStore
 from rag_system.locks import INDEX_LOCK, hold_lock
 
@@ -19,7 +19,7 @@ async def start_runner(engine, jobs):
     runners = []
 
     def start(run_job):
-        runner = JobRunner(engine, jobs, run_job, poll_seconds=0.02)
+        runner = JobRunner(engine, [JobQueue(jobs, run_job)], poll_seconds=0.02)
         runner.start()
         runners.append(runner)
         return runner
@@ -104,6 +104,35 @@ async def test_only_one_runner_works(jobs, start_runner):
     job = await create_job(jobs)
     await wait_for(jobs, job.id, "completed")
     assert started == [job.id]
+
+
+async def test_the_oldest_job_of_every_queue_is_the_first(engine, jobs):
+    class JobsOfKind(JobStore):
+        def __init__(self, kind):
+            super().__init__(engine)
+            self.kind = kind
+
+        async def next_queued(self):
+            [job] = await self.list_recent([self.kind], limit=1)
+            return job if job.status == "queued" else None
+
+    started = []
+
+    async def record(job):
+        started.append(job.kind)
+        return "completed"
+
+    await jobs.create("index_check", ["simple-512-30"])
+    last = await create_job(jobs)
+    queues = [
+        JobQueue(JobsOfKind("ingestion"), record),
+        JobQueue(JobsOfKind("index_check"), record),
+    ]
+    runner = JobRunner(engine, queues, poll_seconds=0.02)
+    runner.start()
+    await wait_for(jobs, last.id, "completed")
+    await runner.stop()
+    assert started == ["index_check", "ingestion"]
 
 
 async def test_a_job_waits_while_the_command_line_changes_the_index(

@@ -3,15 +3,20 @@
 import re
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from groq import AsyncGroq, RateLimitError
 
 from rag_system.answering import find_fragments, generate
-from rag_system.evaluation_store import EvaluatedAnswer, EvaluationStore
-from rag_system.golden_set import Question
-from rag_system.judge import Judge
+from rag_system.evaluation_store import EvaluatedAnswer, EvaluationStore, Setup
+from rag_system.golden_set import Question, golden_set_version
 from rag_system.prompt import NO_ANSWER
 from rag_system.retrieval import Retriever
+from rag_system.settings import AnswerSettings
+
+if TYPE_CHECKING:
+    # RAGAS takes long to load, and the API only needs it to evaluate.
+    from rag_system.judge import Judge
 
 # The answer, two for faithfulness, three for relevancy, three for precision (one
 # per chunk) and one for recall.
@@ -25,7 +30,7 @@ class AnswerEvaluator:
     retriever: Retriever
     llm: AsyncGroq
     llm_model: str
-    judge: Judge
+    judge: "Judge"
     store: EvaluationStore
 
     async def run(
@@ -79,6 +84,27 @@ class AnswerEvaluator:
             scores=scores,
             error=error,
         )
+
+
+def build_setup(
+    settings: AnswerSettings, configuration_id: str, question_count: int
+) -> Setup:
+    return Setup(
+        configuration_id=configuration_id,
+        golden_set_version=golden_set_version(settings.golden_set),
+        question_count=question_count,
+        llm_model=settings.llm_model,
+        embedding_model=settings.embedding_model,
+        reranker_model=settings.reranker_model,
+        search_limit=settings.search_limit,
+        rerank_limit=settings.rerank_limit,
+        min_rerank_score=settings.min_rerank_score,
+    )
+
+
+def build_llm(settings: AnswerSettings) -> AsyncGroq:
+    # The free quota of Groq has a limit per minute, so it is worth insisting.
+    return AsyncGroq(api_key=settings.llm_key.get_secret_value(), max_retries=10)
 
 
 def clean_answer(answer: str) -> str:
