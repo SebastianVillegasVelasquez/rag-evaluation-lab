@@ -1,83 +1,137 @@
+<div align="center">
+
+<img src="docs/assets/icon.svg" width="112" alt="RAG System icon: three highlighted fragments and a check mark">
+
 # RAG System
 
-Answers questions about technical documents, and **measures how well it does it**.
+**It answers questions about technical documents. Then it grades the answers.**
 
-It compares eight ways of cutting the documents with the same questions.
+![Python](https://img.shields.io/badge/Python_3.13-0B1B36?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0B1B36?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-0B1B36?logo=postgresql&logoColor=white)
+![React](https://img.shields.io/badge/React-TypeScript-0B45C4?logo=react&logoColor=white)
 
-> **Work in progress.** The system is complete, but its answers have not been measured
-> with a real model yet. The presentation comes next: see
-> [the specification](docs/spec.md).
+<img src="docs/assets/demo.webp" alt="Demo: a question about PostgreSQL gets an answer with citations, and then the Lab, the Ingest page and the Overview">
 
-## How it works
+<sub>The real system on one computer, with the waiting time shortened.</sub>
 
-1. **Cut.** The documents are cut into chunks that keep their original position.
-2. **Embed.** A local model turns every chunk into a vector, stored in PostgreSQL
-   with pgvector.
-3. **Search.** A question finds the 5 closest chunks.
-4. **Rerank.** A second local model reads the question with each of them, and keeps
-   the best 3.
-5. **Answer.** A language model hosted by Groq answers using only those 3 chunks, and
-   cites the one that supports each sentence. The answer is sent as it is written.
+</div>
 
-The documents are 24 pages of the PostgreSQL 19 manual.
+## The problem
+
+A chatbot over your own documents always sounds convincing, also when it is wrong. After changing how the documents are cut, or the model that reads them, it is hard to say whether the answers are better or just different.
+
+This project treats that as something to measure. It answers questions about the PostgreSQL 19 manual, and it has a laboratory that asks the same 30 questions to eight ways of cutting it.
+
+## What it does
+
+- **Answers with sources.** Each sentence cites the fragment of the manual that supports it.
+- **Says when it does not know.** If the fragments do not have the answer, it does not make one up from memory.
+- **Compares configurations.** Eight ways of cutting the documents, with the same questions and the same metrics.
+- **Grades the answers.** A language model acts as judge, and fixed thresholds decide: pass, review or fail.
+- **Shows the worst answers first**, with the context they were written from.
+- **Keeps the index up to date.** Only new or modified documents are processed, in jobs that can be followed, cancelled and retried.
+- **Tries a document before indexing it.** Markdown, Word or PDF: how it is cut, and what a search would find in it.
+- **Checks its own index.** It counts what is missing, outdated, repeated or orphaned.
 
 ## Results
 
-Search only, measured on 2026-12-24 with 30 questions.
+How many of the 30 questions find the passage with their answer. Measured on 25 December 2026, without any language model.
 
-- **hit@k:** share of questions with a relevant chunk among the first k.
-- **MRR:** 1 if the relevant chunk is always the first, and lower the further it is.
+| Configuration | The passage reaches the model | It is the first one, before reranking | After reranking |
+| --- | :---: | :---: | :---: |
+| `recursive-4000-200` | 27 | 13 | 22 |
+| `simple-512-30` | 21 | 10 | 16 |
+| `simple-512-50` | 21 | 10 | 16 |
+| `simple-512-70` | 21 | 10 | 16 |
+| `sentence-512-30` | 19 | 10 | 14 |
+| `sentence-512-50` | 19 | 10 | 14 |
+| `sentence-512-70` | 18 | 10 | 14 |
+| `recursive-256-20` (production) | 14 | 10 | 11 |
 
-| Configuration | Search: hit@1 | hit@5 | MRR | Rerank: hit@1 | hit@3 | MRR |
-|---|---|---|---|---|---|---|
-| recursive-256-20 (production) | 0.33 | 0.47 | 0.38 | 0.37 | 0.47 | 0.41 |
-| simple-512-30 | 0.33 | 0.70 | 0.48 | 0.53 | 0.70 | 0.61 |
-| simple-512-50 | 0.33 | 0.70 | 0.49 | 0.53 | 0.70 | 0.61 |
-| simple-512-70 | 0.33 | 0.70 | 0.48 | 0.53 | 0.70 | 0.61 |
-| sentence-512-30 | 0.33 | 0.63 | 0.45 | 0.47 | 0.63 | 0.54 |
-| sentence-512-50 | 0.33 | 0.63 | 0.45 | 0.47 | 0.63 | 0.54 |
-| sentence-512-70 | 0.33 | 0.63 | 0.45 | 0.47 | 0.60 | 0.52 |
-| recursive-4000-200 | 0.43 | 0.90 | 0.59 | 0.73 | 0.90 | 0.79 |
+- **The configuration in production has the lowest result.** The passage reaches the model in 14 of 30 questions, and in 27 with the best one.
+- **Reranking helps in all eight.** The right passage is the first one more often.
+- **The overlap makes almost no difference. The size does**, but the comparison favours long fragments: three of 4,000 characters contain far more text than three of 256.
+- With 30 questions, a small difference means nothing.
 
-- The production configuration has the lowest results.
-- Reranking raises hit@1 and MRR in every configuration.
-- The overlap makes almost no difference.
-- The size does, but the comparison favours long chunks: three of 4000 characters
-  contain far more text than three of 256, and cost more when a language model has
-  to read them.
-- With 30 questions, one more hit is 0.03. Small differences mean nothing.
+> [!NOTE]
+> The answers have only been graded in a trial with 3 questions, which is not enough to publish a score. The laboratory is ready to do it with all of them.
 
-## Run it
+## Screenshots
 
-You need [uv](https://docs.astral.sh/uv/) and Docker. The first run downloads the
-two models, about 2.7 GB.
+| Ask | Lab |
+| :---: | :---: |
+| <img src="docs/assets/screenshots/ask.png" width="420" alt="A question with its answer, its citations and the fragments used"> | <img src="docs/assets/screenshots/lab.png" width="420" alt="The eight configurations against the thresholds of the four metrics"> |
+| **Ingest** | **Overview** |
+| <img src="docs/assets/screenshots/ingest.png" width="420" alt="The last ingestion and the form to start another one"> | <img src="docs/assets/screenshots/overview.png" width="420" alt="Queries, latency, last evaluation and health of the index"> |
+
+<sub>Real data. The scores in the Lab and the Overview come from the trial with 3 questions.</sub>
+
+## Known limits
+
+- **The answers can be wrong, even with a citation.** To "Can users keep reading a table while VACUUM FULL is running?", production has answered yes, and in German. The manual says no, and the right fragment was the first one the model received.
+- **The judge is also a language model**, so it makes mistakes too.
+- **30 questions are few.** They show large differences between configurations, not small ones.
+- **It runs on one computer.** Without a graphics card, reranking long fragments takes seconds.
+
+## Principles
+
+| Principle | In practice |
+| --- | --- |
+| No invented figures | A metric without data says so |
+| Failures are shown | A configuration that does not pass is also a result |
+| Readable code first | Short modules, clear names and no abstraction without a second use |
+| Never colour alone | Every status has a shape and a word |
+| Private questions | The text of the questions is not stored |
+
+## Under the hood
+
+```mermaid
+flowchart LR
+    D["Documents"] --> C["Split"] --> E["Embed"] --> DB[("PostgreSQL + pgvector")]
+    Q["Question"] --> S["Search: 5 closest"]
+    DB --> S
+    S --> R["Rerank: best 3"] --> A["Answer with citations"]
+    G["30 test questions"] --> Q
+    A --> J["Judge: 4 metrics"] --> V["Verdict"]
+```
+
+- **Python** with **FastAPI** and **SQLAlchemy**
+- **PostgreSQL** with **pgvector** for the fragments, the vectors and the queue of jobs
+- **multilingual-e5-small** to search and **bge-reranker-v2-m3** to rerank, both local
+- A model hosted by **Groq** to answer and to judge, with **RAGAS**
+- **React** and **TypeScript**, with types generated from the contract of the API
+
+### Decisions worth explaining
+
+- **The evidence is a quote, not a fragment.** Every configuration makes different fragments. A quote of the manual stays in the same place, so all of them can be measured with the same questions.
+- **Every configuration has its own table.** They are used side by side, and trying one does not affect the visitors.
+- **The jobs live in PostgreSQL.** A lock chooses the process that runs them, so there is no other service to install.
+- **An empty folder is an error.** Otherwise, a wrong path would look like a folder that was emptied, and would delete the index.
+- **A judge that fails leaves a gap.** An answer without a score counts as missing, not as zero, and can be completed later.
+- **The landing shows recorded results.** They come from a command, with their date, and the page works without the API.
+
+## Getting started
+
+You need [Docker](https://www.docker.com), [uv](https://docs.astral.sh/uv/), Node.js 24 and [pnpm](https://pnpm.io). The first run downloads the two local models, about 2.7 GB.
+
+**1. The index.** From here you can already search, without any key.
 
 ```sh
 docker compose up -d --wait
 cd api
 uv run rag ingest
 uv run rag search "Can a hash index speed up a range query?"
-uv run rag evaluate
 ```
 
-These commands use the production configuration. To use another one:
-`uv run rag --configuration simple-512-50 ingest`.
-
-### Ask questions
-
-The API needs a key of [Groq](https://console.groq.com). Copy `.env.example` to `.env`, fill
-it in, and run:
+**2. The API.** Copy `.env.example` to `.env` and add a key of [Groq](https://console.groq.com), a model that accepts `reasoning_effort`, and an operator key of your choice. It takes about a minute to start.
 
 ```sh
 cd api
 uv run uvicorn --factory rag_system.api:create_app
 ```
 
-It takes about a minute to load the models. Its documentation is at
-<http://localhost:8000/api/v1/docs>.
-
-In another terminal, run the web, which needs Node.js 24 and [pnpm](https://pnpm.io),
-and open <http://localhost:5173>:
+**3. The web**, at <http://localhost:5173>. Ingest, Overview and starting evaluations ask for the operator key.
 
 ```sh
 cd web
@@ -85,52 +139,18 @@ pnpm install
 pnpm dev
 ```
 
-### Update the index from the API
-
-`rag ingest` does it from the command line. The API does the same in the background:
-it keeps a queue of jobs that can be followed, cancelled and retried in the Ingest page.
-It asks for the operator key, which is `RAG_OPERATOR_KEY` in `.env`.
-
-- Only new or modified documents are embedded.
-- A document that fails does not stop the rest, and the job says why it failed.
-- Two processes never change the index at the same time.
-
-### Try a document before indexing it
-
-The Ingest page accepts one `.md`, `.docx` or `.pdf` file of up to 20 MB. It shows how each
-configuration cuts it and searches only in it. Nothing is indexed until the operator
-confirms it, and what is not confirmed expires after 24 hours. A scanned PDF has no text,
-so it is rejected.
-
-### Watch the system
-
-The Overview page also needs the operator key. It shows the queries, their latency, the last
-evaluation and the health of the index, which compares it with the documents and counts:
-
-- chunks whose document no longer exists,
-- chunks with repeated text,
-- documents modified after they were indexed, or not indexed at all,
-- chunks created with another embedding model.
-
-### Measure the answers
-
-`rag evaluate` only measures the search. An evaluation also answers the 30 questions, and
-the same language model judges the answers with [RAGAS](https://docs.ragas.io). The operator
-starts it in the Lab, for one or more configurations, and can cancel it or complete what is
-missing. The command line does the same:
+### Measure it
 
 ```sh
 cd api
-uv run rag evaluate-answers --limit 3    # a quick try
-uv run rag evaluate-answers              # about 300 calls to the model
+uv run rag evaluate                      # only the search, free
+uv run rag evaluate-answers --limit 3    # a trial, about 30 calls to the model
+uv run rag evaluate-answers              # about 300 calls
 ```
 
-It uses the key of the previous section, and a model that accepts `reasoning_effort`.
-Every answer is stored when it is scored. If the quota runs out, repeat the command with
-`--resume` and the number of the evaluation. The results are at
-<http://localhost:5173/lab>.
+These commands use the configuration in production. For another one: `uv run rag --configuration simple-512-50 ingest`.
 
-### Tests
+### Check it
 
 ```sh
 cd api
@@ -146,67 +166,33 @@ pnpm test
 pnpm build
 ```
 
-## Reading the code
+## Project documents
 
-The API is in [`api/src/rag_system`](api/src/rag_system), in the order in which a
-document and a question go through it:
+- [Specification](docs/spec.md): what it does and why
+- [Using it](docs/usage.md): update the index, try a document, watch the system and measure the answers
+- [Results of the search](docs/results.md), with every metric
+- [Reading the code](docs/code.md): the modules, in the order in which a question goes through them
+- [Contract of the API](api/openapi.json)
+- [Test questions](eval/golden_set.toml)
 
-| Module | What it does |
-|---|---|
-| `documents.py` | Reads the documents |
-| `chunking.py` | Defines the eight configurations |
-| `models.py` | Loads the embedding model and the reranker |
-| `database.py` | Creates the tables |
-| `repository.py` | Stores and searches the chunks |
-| `ingestion.py` | Indexes only what is new or modified |
-| `retrieval.py` | Searches and reranks |
-| `prompt.py` | Defines the instructions for the language model |
-| `events.py` | Defines what the API sends while it answers |
-| `answering.py` | Generates the answer |
-| `query_log.py` | Stores how every query went |
-| `api.py` | The HTTP API |
-| `golden_set.py` | Reads the questions and locates their evidence |
-| `metrics.py` | Computes hit@k and MRR |
-| `retrieval_evaluation.py` | Runs every question through the search and the reranker |
-| `answer_evaluation.py` | Answers every question and has the answer judged |
-| `judge.py` | Scores an answer with RAGAS |
-| `verdict.py` | Compares the scores with their thresholds |
-| `evaluation_store.py` | Stores the evaluations |
-| `lab.py` | The part of the API that shows the evaluations |
-| `cli.py` | The `rag` command |
+## Roadmap
 
-The page to ask questions is in [`web/src/ask`](web/src/ask):
+- [x] Search and reranking, measured with 30 questions
+- [x] Answers with citations
+- [x] Laboratory with eight configurations
+- [x] Ingestion, index health and evaluations from the web
+- [x] Landing page with recorded results
+- [ ] Grade the answers with all the questions
+- [ ] Choose the production configuration with those results
+- [ ] Publish the landing
 
-| Module | What it does |
-|---|---|
-| `AskPage.tsx` | Puts the parts of the page together |
-| `useConversation.ts` | Sends a question and receives its answer |
-| `conversation.ts` | Decides how each event changes what is shown |
-| `citations.ts` | Finds which sentences cite a fragment |
+## Credits
 
-The laboratory is in [`web/src/lab`](web/src/lab):
+Built by [Sebastian Villegas](https://github.com/SebastianVillegasVelasquez).
 
-| Module | What it does |
-|---|---|
-| `LabPage.tsx` | Puts the parts of the page together |
-| `evaluations.ts` | Decides which evaluations are shown and compared |
-| `ConfigurationTable.tsx` | Compares the configurations with the thresholds |
-| `History.tsx` | Draws how the scores changed |
-| `WorstAnswers.tsx` | Shows the worst answers with their context |
+The documents are 24 pages of the PostgreSQL 19 manual, which keep [their own licence](corpus/LICENSE). Typefaces: [Besley](https://github.com/indestructible-type/Besley) and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), under the SIL Open Font License.
 
-The web generates its types from [the contract of the API](api/openapi.json). After
-changing the API, run `uv run python -m rag_system.export_openapi` in `api` and
-`pnpm generate-types` in `web`.
-
-## Decisions
-
-- **The evidence is a position in the document, not a chunk.** Every configuration
-  makes different chunks, and this allows comparing them with the same questions.
-- **Every configuration has its own table**, so they can be used side by side.
-- **The questions are not stored.** Only the date, the latency, the number of chunks
-  and whether the query was answered, failed or was cancelled by the visitor.
-- **Local models.** Embedding and reranking are free and do not depend on a service.
-
-## Documents
-
-The pages of the PostgreSQL manual keep [their own licence](corpus/LICENSE).
+<div align="center">
+<br>
+<sub>It graded itself, and it did not pass. That is the point.</sub>
+</div>
