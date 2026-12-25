@@ -11,7 +11,9 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from rag_system.answering import Answerer
 from rag_system.chunking import PRODUCTION
 from rag_system.database import create_tables
+from rag_system.evaluation_store import EvaluationStore
 from rag_system.events import AnswerEvent
+from rag_system.lab import router as lab_router
 from rag_system.query_log import QueryLog
 from rag_system.retrieval import build_retriever
 from rag_system.settings import ApiSettings
@@ -65,6 +67,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         PRODUCTION.id,
         on_finished=query_log.record,
     )
+    app.state.evaluation_store = EvaluationStore(engine)
     yield
     await query_log.flush()
     await engine.dispose()
@@ -87,4 +90,5 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(router)
+    app.include_router(lab_router)
     return app

@@ -28,8 +28,14 @@ class Chunk:
 
 @dataclass(frozen=True, slots=True)
 class Configuration:
-    id: str
+    strategy: str
+    size: int
+    overlap: int
     splitter: TextSplitter
+
+    @property
+    def id(self) -> str:
+        return f"{self.strategy}-{self.size}-{self.overlap}"
 
     def split(self, document: Document) -> list[Chunk]:
         pieces = self.splitter.create_documents([document.text])
@@ -44,7 +50,7 @@ def simple(size: int, overlap: int) -> Configuration:
     splitter = CharacterTextSplitter(
         separator="\n\n", chunk_size=size, chunk_overlap=overlap, add_start_index=True
     )
-    return Configuration(f"simple-{size}-{overlap}", splitter)
+    return Configuration("simple", size, overlap, splitter)
 
 
 def sentence(size: int, overlap: int) -> Configuration:
@@ -55,7 +61,7 @@ def sentence(size: int, overlap: int) -> Configuration:
         chunk_overlap=overlap,
         add_start_index=True,
     )
-    return Configuration(f"sentence-{size}-{overlap}", splitter)
+    return Configuration("sentence", size, overlap, splitter)
 
 
 def recursive(size: int, overlap: int) -> Configuration:
@@ -63,7 +69,7 @@ def recursive(size: int, overlap: int) -> Configuration:
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=size, chunk_overlap=overlap, add_start_index=True
     )
-    return Configuration(f"recursive-{size}-{overlap}", splitter)
+    return Configuration("recursive", size, overlap, splitter)
 
 
 PRODUCTION = recursive(size=256, overlap=20)

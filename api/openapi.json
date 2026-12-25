@@ -61,6 +61,95 @@
           }
         }
       }
+    },
+    "/api/v1/configurations": {
+      "get": {
+        "summary": "List Configurations",
+        "operationId": "list_configurations_api_v1_configurations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigurationResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Configurations Api V1 Configurations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluations": {
+      "get": {
+        "summary": "List Evaluations",
+        "description": "The most recent one first.",
+        "operationId": "list_evaluations_api_v1_evaluations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvaluationResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Evaluations Api V1 Evaluations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluations/{evaluation_id}/answers": {
+      "get": {
+        "summary": "List Answers",
+        "description": "The worst one first.",
+        "operationId": "list_answers_api_v1_evaluations__evaluation_id__answers_get",
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Evaluation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnswerResponse"
+                  },
+                  "title": "Response List Answers Api V1 Evaluations  Evaluation Id  Answers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -84,6 +173,50 @@
           }
         ]
       },
+      "AnswerResponse": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "title": "Question Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "fragments": {
+            "items": {
+              "$ref": "#/components/schemas/Fragment"
+            },
+            "type": "array",
+            "title": "Fragments"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricResponse"
+            },
+            "type": "array",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "question",
+          "reference",
+          "answer",
+          "fragments",
+          "metrics"
+        ],
+        "title": "AnswerResponse"
+      },
       "AskRequest": {
         "properties": {
           "question": {
@@ -97,6 +230,35 @@
           "question"
         ],
         "title": "AskRequest"
+      },
+      "ConfigurationResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "In characters, like the overlap."
+          },
+          "overlap": {
+            "type": "integer",
+            "title": "Overlap"
+          },
+          "is_production": {
+            "type": "boolean",
+            "title": "Is Production"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "size",
+          "overlap",
+          "is_production"
+        ],
+        "title": "ConfigurationResponse"
       },
       "DoneEvent": {
         "properties": {
@@ -134,6 +296,118 @@
         "type": "object",
         "title": "ErrorEvent",
         "description": "The answer stops here. The cause is only in the log of the server."
+      },
+      "EvaluationResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "incomplete",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "llm_quota",
+                  "interrupted",
+                  "internal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "configuration_id": {
+            "type": "string",
+            "title": "Configuration Id"
+          },
+          "golden_set_version": {
+            "type": "string",
+            "title": "Golden Set Version"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          },
+          "answered_count": {
+            "type": "integer",
+            "title": "Answered Count"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricResponse"
+            },
+            "type": "array",
+            "title": "Metrics",
+            "description": "Averages of the answers."
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "review",
+                  "fail"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict",
+            "description": "Null if it has not finished."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "failure_reason",
+          "started_at",
+          "finished_at",
+          "configuration_id",
+          "golden_set_version",
+          "question_count",
+          "answered_count",
+          "llm_model",
+          "metrics",
+          "verdict"
+        ],
+        "title": "EvaluationResponse"
       },
       "Fragment": {
         "properties": {
@@ -211,6 +485,55 @@
           "status"
         ],
         "title": "HealthResponse"
+      },
+      "MetricResponse": {
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "faithfulness",
+              "answer_relevancy",
+              "context_precision",
+              "context_recall"
+            ],
+            "title": "Metric"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin",
+            "description": "Distance to the threshold, negative when it is not reached."
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "score",
+          "threshold",
+          "margin"
+        ],
+        "title": "MetricResponse"
       },
       "NoAnswerEvent": {
         "properties": {
