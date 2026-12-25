@@ -1,0 +1,40 @@
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths: &paths [web/**, api/openapi.json, .github/workflows/web.yaml]
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Check that the types match the contract of the API
+        run: pnpm generate-types && git diff --exit-code src/api/schema.d.ts
+      - run: pnpm prettier --check .
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
