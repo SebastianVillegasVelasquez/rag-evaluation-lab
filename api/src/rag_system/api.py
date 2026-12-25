@@ -13,6 +13,8 @@ from rag_system.chunking import PRODUCTION
 from rag_system.database import create_tables
 from rag_system.documents import DocumentFolder
 from rag_system.drafts import DraftStore
+from rag_system.evaluation_job import EvaluationJobHandler, load_judge
+from rag_system.evaluation_requests import router as evaluation_requests_router
 from rag_system.evaluation_store import EvaluationStore
 from rag_system.events import AnswerEvent
 from rag_system.index_health import IndexCheckJobHandler, IndexHealthStore
@@ -100,8 +102,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         "document": ingestion,
         "index_check": index_check,
     }
-    queue = JobQueue(app.state.jobs, lambda job: handlers[job.kind].run(job))
-    runner = JobRunner(engine, [queue])
+    evaluation = EvaluationJobHandler(
+        engine, settings, retriever, app.state.evaluation_store, load_judge
+    )
+    runner = JobRunner(
+        engine,
+        [
+            JobQueue(app.state.jobs, lambda job: handlers[job.kind].run(job)),
+            JobQueue(app.state.evaluation_store, evaluation.run),
+        ],
+    )
     runner.start()
     yield
     await runner.stop()
@@ -127,6 +137,7 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
     )
     app.include_router(router)
     app.include_router(lab_router)
+    app.include_router(evaluation_requests_router)
     app.include_router(operation_router)
     app.include_router(uploads_router)
     app.include_router(overview_router)

@@ -37,7 +37,7 @@ export function LastEvaluation({ evaluation }: { evaluation?: Evaluation }) {
       <p className="caption muted">
         <span className="code">{evaluation.configuration_id}</span>,{' '}
         {evaluation.question_count} questions,{' '}
-        {formatDate(evaluation.started_at)}. <Link to="/lab">Open the Lab</Link>
+        {formatDate(evaluation.created_at)}. <Link to="/lab">Open the Lab</Link>
       </p>
     </>
   )

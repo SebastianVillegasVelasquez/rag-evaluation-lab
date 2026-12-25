@@ -4,6 +4,7 @@ import { ErrorNotice } from '../components/ErrorNotice'
 const REASONS = {
   llm_quota: 'The language model refused more requests.',
   interrupted: 'It was interrupted.',
+  setup_changed: 'The questions or the models changed after it was requested.',
   internal: 'Something failed. The console where it ran has the details.',
 }
 

@@ -3,18 +3,23 @@ import asyncio
 import sys
 from collections.abc import Sequence
 
-from groq import AsyncGroq, RateLimitError
+from groq import RateLimitError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from rag_system.answer_evaluation import LLM_CALLS_PER_QUESTION, AnswerEvaluator
+from rag_system.answer_evaluation import (
+    LLM_CALLS_PER_QUESTION,
+    AnswerEvaluator,
+    build_llm,
+    build_setup,
+)
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.database import create_tables
 from rag_system.documents import DocumentError, load_documents
 from rag_system.evaluation_store import EvaluatedAnswer, EvaluationStore, Setup
 from rag_system.golden_set import (
     GoldenSetError,
-    golden_set_version,
     load_golden_set,
+    load_questions,
 )
 from rag_system.ingestion import ingest_documents
 from rag_system.judge import build_judge
@@ -82,27 +87,15 @@ async def evaluate_answers(
     limit: int | None,
     resume_id: int | None,
 ) -> None:
-    documents = load_documents(settings.corpus_dir)
-    questions = load_golden_set(settings.golden_set, documents)[:limit]
+    questions = load_questions(settings.golden_set)[:limit]
     store = EvaluationStore(engine)
-    setup = Setup(
-        configuration_id=configuration_id,
-        golden_set_version=golden_set_version(settings.golden_set),
-        question_count=len(questions),
-        llm_model=settings.llm_model,
-        embedding_model=settings.embedding_model,
-        reranker_model=settings.reranker_model,
-        search_limit=settings.search_limit,
-        rerank_limit=settings.rerank_limit,
-        min_rerank_score=settings.min_rerank_score,
-    )
+    setup = build_setup(settings, configuration_id, len(questions))
     evaluation_id = await open_evaluation(store, setup, resume_id)
     print(f"Evaluation {evaluation_id} of {configuration_id}")
     print(f"About {LLM_CALLS_PER_QUESTION} model calls for each question\n")
 
     retriever = build_retriever(engine, settings, configuration_id)
-    # The free quota of Groq has a limit per minute, so it is worth insisting.
-    llm = AsyncGroq(api_key=settings.llm_key.get_secret_value(), max_retries=10)
+    llm = build_llm(settings)
     judge = build_judge(llm, settings.llm_model, retriever.embedder)
     evaluator = AnswerEvaluator(retriever, llm, settings.llm_model, judge, store)
 

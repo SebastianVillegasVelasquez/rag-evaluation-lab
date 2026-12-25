@@ -84,6 +84,25 @@
         }
       }
     },
+    "/api/v1/golden-set": {
+      "get": {
+        "summary": "Describe Golden Set",
+        "description": "The questions of the next evaluations, and what each one costs.",
+        "operationId": "describe_golden_set_api_v1_golden_set_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoldenSetResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/evaluations": {
       "get": {
         "summary": "List Evaluations",
@@ -105,6 +124,55 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Start Evaluations",
+        "description": "Evaluates each configuration in the background, one after another.\n\nIt spends quota of the language model: see '/golden-set'.",
+        "operationId": "start_evaluations_api_v1_evaluations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvaluationResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Start Evaluations Api V1 Evaluations Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ]
       }
     },
     "/api/v1/evaluations/{evaluation_id}/answers": {
@@ -137,6 +205,102 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluations/{evaluation_id}/cancel": {
+      "post": {
+        "summary": "Cancel Evaluation",
+        "description": "The answers that were already scored are kept.",
+        "operationId": "cancel_evaluation_api_v1_evaluations__evaluation_id__cancel_post",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Evaluation Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluations/{evaluation_id}/retry": {
+      "post": {
+        "summary": "Retry Evaluation",
+        "description": "Repeats only the questions that are missing a score.",
+        "operationId": "retry_evaluation_api_v1_evaluations__evaluation_id__retry_post",
+        "security": [
+          {
+            "operatorKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "evaluation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Evaluation Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The operator key is missing or wrong"
           },
           "422": {
             "description": "Validation Error",
@@ -1163,6 +1327,36 @@
         "title": "ErrorEvent",
         "description": "The answer stops here. The cause is only in the log of the server."
       },
+      "EvaluationRequest": {
+        "properties": {
+          "configuration_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Configuration Ids"
+          },
+          "question_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Limit",
+            "description": "Only the first questions, to save quota."
+          }
+        },
+        "type": "object",
+        "required": [
+          "configuration_ids"
+        ],
+        "title": "EvaluationRequest"
+      },
       "EvaluationResponse": {
         "properties": {
           "id": {
@@ -1172,10 +1366,12 @@
           "status": {
             "type": "string",
             "enum": [
+              "queued",
               "running",
               "completed",
               "incomplete",
-              "failed"
+              "failed",
+              "cancelled"
             ],
             "title": "Status"
           },
@@ -1185,6 +1381,7 @@
                 "type": "string",
                 "enum": [
                   "llm_quota",
+                  "setup_changed",
                   "interrupted",
                   "internal"
                 ]
@@ -1195,10 +1392,19 @@
             ],
             "title": "Failure Reason"
           },
-          "started_at": {
+          "in_background": {
+            "type": "boolean",
+            "title": "In Background",
+            "description": "The API runs it, not a console."
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested"
+          },
+          "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Started At"
+            "title": "Created At"
           },
           "finished_at": {
             "anyOf": [
@@ -1263,7 +1469,9 @@
           "id",
           "status",
           "failure_reason",
-          "started_at",
+          "in_background",
+          "cancel_requested",
+          "created_at",
           "finished_at",
           "configuration_id",
           "golden_set_version",
@@ -1370,6 +1578,30 @@
           "fragments"
         ],
         "title": "FragmentsEvent"
+      },
+      "GoldenSetResponse": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          },
+          "llm_calls_per_question": {
+            "type": "integer",
+            "title": "Llm Calls Per Question",
+            "description": "Approximate."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "question_count",
+          "llm_calls_per_question"
+        ],
+        "title": "GoldenSetResponse"
       },
       "HTTPValidationError": {
         "properties": {

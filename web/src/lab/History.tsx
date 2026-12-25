@@ -29,7 +29,7 @@ export function History({ evaluations }: { evaluations: Evaluation[] }) {
               name={METRIC_NAMES[metric]}
               threshold={threshold}
               points={evaluations.map((evaluation) => ({
-                label: formatDate(evaluation.started_at),
+                label: formatDate(evaluation.created_at),
                 value: evaluation.metrics[position]?.score ?? null,
               }))}
             />

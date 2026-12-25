@@ -27,7 +27,7 @@ class Question:
     id: str
     text: str
     reference: str
-    evidence: tuple[Evidence, ...]
+    evidence: tuple[Evidence, ...] = ()
 
 
 def load_golden_set(path: Path, documents: Iterable[Document]) -> list[Question]:
@@ -61,6 +61,14 @@ def load_golden_set(path: Path, documents: Iterable[Document]) -> list[Question]
     if problems:
         raise GoldenSetError("\n".join(problems))
     return questions
+
+
+def load_questions(path: Path) -> list[Question]:
+    """Reads the questions without the evidence, which only the search needs."""
+    return [
+        Question(entry["id"], entry["question"], entry["reference"])
+        for entry in tomllib.loads(path.read_text(encoding="utf-8"))["questions"]
+    ]
 
 
 def golden_set_version(path: Path) -> str:

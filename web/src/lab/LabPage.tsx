@@ -84,7 +84,7 @@ function Results({ configurations, evaluations }: ResultsProps) {
         title={`${passing.length} of ${configurations.length} configurations pass`}
       >
         The same questions, asked to every way of cutting the manual. Last
-        evaluation: {formatDate(lastEvaluation.started_at)}, judged by{' '}
+        evaluation: {formatDate(lastEvaluation.created_at)}, judged by{' '}
         {lastEvaluation.llm_model}.
       </PageHeading>
 

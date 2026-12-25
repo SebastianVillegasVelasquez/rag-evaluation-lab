@@ -60,6 +60,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/golden-set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe Golden Set
+         * @description The questions of the next evaluations, and what each one costs.
+         */
+        get: operations["describe_golden_set_api_v1_golden_set_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/evaluations": {
         parameters: {
             query?: never;
@@ -73,7 +93,13 @@ export interface paths {
          */
         get: operations["list_evaluations_api_v1_evaluations_get"];
         put?: never;
-        post?: never;
+        /**
+         * Start Evaluations
+         * @description Evaluates each configuration in the background, one after another.
+         *
+         *     It spends quota of the language model: see '/golden-set'.
+         */
+        post: operations["start_evaluations_api_v1_evaluations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -94,6 +120,46 @@ export interface paths {
         get: operations["list_answers_api_v1_evaluations__evaluation_id__answers_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{evaluation_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Evaluation
+         * @description The answers that were already scored are kept.
+         */
+        post: operations["cancel_evaluation_api_v1_evaluations__evaluation_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{evaluation_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Evaluation
+         * @description Repeats only the questions that are missing a score.
+         */
+        post: operations["retry_evaluation_api_v1_evaluations__evaluation_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -558,6 +624,16 @@ export interface components {
              */
             type: "error";
         };
+        /** EvaluationRequest */
+        EvaluationRequest: {
+            /** Configuration Ids */
+            configuration_ids: string[];
+            /**
+             * Question Limit
+             * @description Only the first questions, to save quota.
+             */
+            question_limit?: number | null;
+        };
         /** EvaluationResponse */
         EvaluationResponse: {
             /** Id */
@@ -566,14 +642,21 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "completed" | "incomplete" | "failed";
+            status: "queued" | "running" | "completed" | "incomplete" | "failed" | "cancelled";
             /** Failure Reason */
-            failure_reason: ("llm_quota" | "interrupted" | "internal") | null;
+            failure_reason: ("llm_quota" | "setup_changed" | "interrupted" | "internal") | null;
             /**
-             * Started At
+             * In Background
+             * @description The API runs it, not a console.
+             */
+            in_background: boolean;
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /**
+             * Created At
              * Format: date-time
              */
-            started_at: string;
+            created_at: string;
             /** Finished At */
             finished_at: string | null;
             /** Configuration Id */
@@ -640,6 +723,18 @@ export interface components {
             type: "fragments";
             /** Fragments */
             fragments: components["schemas"]["Fragment"][];
+        };
+        /** GoldenSetResponse */
+        GoldenSetResponse: {
+            /** Version */
+            version: string;
+            /** Question Count */
+            question_count: number;
+            /**
+             * Llm Calls Per Question
+             * @description Approximate.
+             */
+            llm_calls_per_question: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -989,6 +1084,26 @@ export interface operations {
             };
         };
     };
+    describe_golden_set_api_v1_golden_set_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoldenSetResponse"];
+                };
+            };
+        };
+    };
     list_evaluations_api_v1_evaluations_get: {
         parameters: {
             query?: never;
@@ -1005,6 +1120,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvaluationResponse"][];
+                };
+            };
+        };
+    };
+    start_evaluations_api_v1_evaluations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationResponse"][];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1028,6 +1183,82 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AnswerResponse"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_evaluation_api_v1_evaluations__evaluation_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationResponse"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_evaluation_api_v1_evaluations__evaluation_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evaluation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationResponse"];
+                };
+            };
+            /** @description The operator key is missing or wrong */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
