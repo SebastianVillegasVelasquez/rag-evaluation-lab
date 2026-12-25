@@ -33,7 +33,7 @@ class IngestionJobHandler:
             JobError: If the folder is empty.
         """
         if await self.documents.list_all(job.id):
-            # The job is being retried, and keeps its plan.
+            # It is a single document or a retry, which already have a plan.
             await self.documents.retry_failed(job.id)
         else:
             await self.documents.add(await self._plan(job))

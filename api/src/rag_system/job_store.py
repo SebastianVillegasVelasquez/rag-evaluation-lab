@@ -21,12 +21,13 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
 from rag_system.database import metadata
 from rag_system.locks import NEW_JOB_LOCK
 
-JobKind = Literal["ingestion"]
+# An ingestion reads the whole folder, and the other kind a single document.
+JobKind = Literal["ingestion", "document"]
 JobStatus = Literal[
     "queued", "running", "completed", "completed_with_errors", "failed", "cancelled"
 ]
@@ -75,6 +76,25 @@ class Job:
     error_message: str | None
 
 
+async def insert_job(
+    connection: AsyncConnection,
+    kind: JobKind,
+    configuration_ids: Sequence[str],
+    delete_missing: bool = False,
+) -> Job:
+    """Adds a job to the queue. It can start when the transaction ends."""
+    created = await connection.execute(
+        insert(JOBS)
+        .values(
+            kind=kind,
+            configuration_ids=list(configuration_ids),
+            delete_missing=delete_missing,
+        )
+        .returning(JOBS)
+    )
+    return Job(*created.one())
+
+
 class JobStore:
     def __init__(self, engine: AsyncEngine) -> None:
         self._engine = engine
@@ -97,16 +117,7 @@ class JobStore:
             )
             if active_id is not None:
                 raise JobConflictError(f"Job {active_id} has not finished yet")
-            created = await connection.execute(
-                insert(JOBS)
-                .values(
-                    kind=kind,
-                    configuration_ids=list(configuration_ids),
-                    delete_missing=delete_missing,
-                )
-                .returning(JOBS)
-            )
-            return Job(*created.one())
+            return await insert_job(connection, kind, configuration_ids, delete_missing)
 
     async def get(self, job_id: int) -> Job | None:
         jobs = await self._list(select(JOBS).where(JOBS.c.id == job_id))

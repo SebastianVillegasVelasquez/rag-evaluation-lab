@@ -1,35 +1,11 @@
-import httpx
 import pytest
 
-from rag_system.api import create_app
-from rag_system.documents import DocumentFolder
-from rag_system.job_documents import JobDocument, JobDocumentStore
-from rag_system.job_store import JobStore
+from rag_system.job_documents import JobDocument
 from rag_system.settings import ApiSettings
 
 pytestmark = pytest.mark.integration
 
-KEY = "a key for the tests"
 INGESTION = {"configuration_ids": ["simple-512-30"]}
-
-
-@pytest.fixture
-def app(engine, tmp_path):
-    app = create_app(ApiSettings(llm_key="test", llm_model="test", operator_key=KEY))
-    app.state.jobs = JobStore(engine)
-    app.state.job_documents = JobDocumentStore(engine)
-    app.state.document_folder = DocumentFolder(tmp_path)
-    return app
-
-
-@pytest.fixture
-async def client(app):
-    async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app),
-        base_url="http://test/api/v1",
-        headers={"Authorization": f"Bearer {KEY}"},
-    ) as client:
-        yield client
 
 
 async def test_the_right_key_is_accepted(client):
@@ -51,9 +27,10 @@ async def test_a_server_without_a_key_does_not_say_it(client, app):
     assert (missing.status_code, missing.json()) == (401, wrong.json())
 
 
-async def test_the_folder_lists_what_cannot_be_read(client, tmp_path):
-    (tmp_path / "a.md").write_text("text")
-    (tmp_path / "b.xlsx").write_text("")
+async def test_the_folder_lists_what_cannot_be_read(client, app):
+    folder = app.state.document_folder.path
+    (folder / "a.md").write_text("text")
+    (folder / "b.xlsx").write_text("")
     assert (await client.get("/folder")).json() == {
         "supported_count": 1,
         "unsupported": ["b.xlsx"],
