@@ -1,0 +1,136 @@
+{
+  "recorded_on": "2026-12-25",
+  "question_count": 30,
+  "results": [
+    {
+      "id": "recursive-256-20",
+      "size": 256,
+      "overlap": 20,
+      "is_production": true,
+      "first_after_search": 0.3333333333333333,
+      "first_after_rerank": 0.36666666666666664,
+      "kept_after_rerank": 0.4666666666666667,
+      "mrr_after_rerank": 0.41111111111111115
+    },
+    {
+      "id": "simple-512-30",
+      "size": 512,
+      "overlap": 30,
+      "is_production": false,
+      "first_after_search": 0.3333333333333333,
+      "first_after_rerank": 0.5333333333333333,
+      "kept_after_rerank": 0.7,
+      "mrr_after_rerank": 0.611111111111111
+    },
+    {
+      "id": "simple-512-50",
+      "size": 512,
+      "overlap": 50,
+      "is_production": false,
+      "first_after_search": 0.3333333333333333,
+      "first_after_rerank": 0.5333333333333333,
+      "kept_after_rerank": 0.7,
+      "mrr_after_rerank": 0.611111111111111
+    },
+    {
+      "id": "simple-512-70",
+      "size": 512,
+      "overlap": 70,
+      "is_production": false,
+      "first_after_search": 0.3333333333333333,
+      "first_after_rerank": 0.5333333333333333,
+      "kept_after_rerank": 0.7,
+      "mrr_after_rerank": 0.6055555555555556
+    },
+    {
+      "id": "sentence-512-30",
+      "size": 512,
+      "overlap": 30,
+      "is_production": false,
+      "first_after_search": 0.3333333333333333,
+      "first_after_rerank": 0.4666666666666667,
+      "kept_after_rerank": 0.6333333333333333,
+      "mrr_after_rerank": 0.538888888888889
+    },
+    {
+      "id": "sentence-512-50",
+      "size": 512,
+      "overlap": 50,
+      "is_production": false,
+      "first_after_search": 0.3333333333333333,
+      "first_after_rerank": 0.4666666666666667,
+      "kept_after_rerank": 0.6333333333333333,
+      "mrr_after_rerank": 0.538888888888889
+    },
+    {
+      "id": "sentence-512-70",
+      "size": 512,
+      "overlap": 70,
+      "is_production": false,
+      "first_after_search": 0.3333333333333333,
+      "first_after_rerank": 0.4666666666666667,
+      "kept_after_rerank": 0.6,
+      "mrr_after_rerank": 0.5222222222222223
+    },
+    {
+      "id": "recursive-4000-200",
+      "size": 4000,
+      "overlap": 200,
+      "is_production": false,
+      "first_after_search": 0.43333333333333335,
+      "first_after_rerank": 0.7333333333333333,
+      "kept_after_rerank": 0.9,
+      "mrr_after_rerank": 0.7944444444444444
+    }
+  ],
+  "journey": {
+    "question": "Can a hash index speed up a query with a greater-than condition?",
+    "embedding": [
+      0.0315, -0.0393, -0.0683, -0.0087, 0.0491, -0.0829, 0.0762, -0.0361,
+      0.0662, 0.01, 0.0414, 0.0523, 0.0635, -0.0376, -0.0581, 0.0391, 0.0663,
+      -0.0235, -0.0125, -0.1076, -0.0054, -0.0531, -0.0333, 0.0338, 0.0364,
+      0.052, -0.064, 0.0209, 0.0993, -0.0023, -0.0554, -0.0333, 0.0924, -0.0459,
+      0.0355, 0.0139, -0.0631, -0.0625, 0.0783, -0.0504, -0.0793, 0.0393,
+      0.0136, -0.0034, 0.0415, 0.0397, -0.0095, 0.0319
+    ],
+    "dimensions": 384,
+    "fragments": [
+      {
+        "document_id": "indexes-types.md",
+        "text": "Hash indexes store a 32-bit hash code derived from the value of the indexed column. Hence, such indexes can only handle simple equality comparisons. The query planner will consider using a hash index whenever an indexed column is involved in a comparison",
+        "similarity": 0.879,
+        "score": 0.286,
+        "rank": 2
+      },
+      {
+        "document_id": "indexes-intro.md",
+        "text": "Indexes can also benefit `UPDATE` and `DELETE` commands with search conditions. Indexes can moreover be used in join searches. Thus, an index defined on a column that is part of a join condition can also significantly speed up queries with joins.",
+        "similarity": 0.878,
+        "score": 0.819,
+        "rank": 1
+      },
+      {
+        "document_id": "runtime-config-resource.md",
+        "text": "Consider increasing `hash_mem_multiplier` in environments where spilling by query operations is a regular occurrence, especially when simply increasing `work_mem` results in memory pressure (memory pressure typically takes the form of intermittent out of",
+        "similarity": 0.871,
+        "score": 0.003,
+        "rank": null
+      },
+      {
+        "document_id": "indexes-index-only-scans.md",
+        "text": "could handle these queries as index-only scans, because `y` can be obtained from the index without visiting the heap.",
+        "similarity": 0.869,
+        "score": 0.012,
+        "rank": 3
+      },
+      {
+        "document_id": "indexes-index-only-scans.md",
+        "text": "In short, while an index-only scan is possible given the two fundamental requirements, it will be a win only if a significant fraction of the table's heap pages have their all-visible map bits set. But tables in which a large fraction of the rows are",
+        "similarity": 0.869,
+        "score": 0.001,
+        "rank": null
+      }
+    ],
+    "answer": "No, a hash index cannot speed up a greater‑than query, because hash indexes only handle simple equality comparisons."
+  }
+}
