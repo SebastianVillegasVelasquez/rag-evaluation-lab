@@ -29,6 +29,7 @@ This project treats that as something to measure. It answers questions about the
 - **Says when it does not know.** If the fragments do not have the answer, it does not make one up from memory.
 - **Compares configurations.** Eight ways of cutting the documents, with the same questions and the same metrics.
 - **Grades the answers.** A language model acts as judge, and fixed thresholds decide: pass, review or fail.
+- **Compares two judges of the context.** A language model that reads it, or the position of each fragment, which gives the same score every time and spends no quota.
 - **Shows the worst answers first**, with the context they were written from.
 - **Keeps the index up to date.** Only new or modified documents are processed, in jobs that can be followed, cancelled and retried.
 - **Tries a document before indexing it.** Markdown, Word or PDF: how it is cut, and what a search would find in it.
@@ -56,6 +57,8 @@ How many of the 30 questions find the passage with their answer. Measured on 25 
 
 > [!NOTE]
 > The answers have only been graded in a trial with 3 questions, which is not enough to publish a score. The laboratory is ready to do it with all of them.
+>
+> In that trial, the language model and the positions gave the same scores to the context: 0.17 of precision and 0.33 of recall. The positions needed 6 calls for each question, and the model 10.
 
 ## Screenshots
 
@@ -70,7 +73,7 @@ How many of the 30 questions find the passage with their answer. Measured on 25 
 ## Known limits
 
 - **The answers can be wrong, even with a citation.** To "Can users keep reading a table while VACUUM FULL is running?", production has answered yes, and in German. The manual says no, and the right fragment was the first one the model received.
-- **The judge is also a language model**, so it makes mistakes too.
+- **The judge is also a language model**, so it makes mistakes too. The positions do not, but they miss a passage that answers the question and is not in its list of quotes.
 - **30 questions are few.** They show large differences between configurations, not small ones.
 - **It runs on one computer.** Without a graphics card, reranking long fragments takes seconds.
 
@@ -108,6 +111,7 @@ flowchart LR
 - **Every configuration has its own table.** They are used side by side, and trying one does not affect the visitors.
 - **The jobs live in PostgreSQL.** A lock chooses the process that runs them, so there is no other service to install.
 - **An empty folder is an error.** Otherwise, a wrong path would look like a folder that was emptied, and would delete the index.
+- **The context does not need a model to be judged.** A fragment is a range of its document, with a start and a length, and so is the quote with the answer. Comparing them is free, and can be checked by hand.
 - **A judge that fails leaves a gap.** An answer without a score counts as missing, not as zero, and can be completed later.
 - **The landing shows recorded results.** They come from a command, with their date, and the page works without the API.
 
@@ -146,6 +150,7 @@ cd api
 uv run rag evaluate                      # only the search, free
 uv run rag evaluate-answers --limit 3    # a trial, about 30 calls to the model
 uv run rag evaluate-answers              # about 300 calls
+uv run rag evaluate-answers --context-judge ranges    # about 180 calls
 ```
 
 These commands use the configuration in production. For another one: `uv run rag --configuration simple-512-50 ingest`.

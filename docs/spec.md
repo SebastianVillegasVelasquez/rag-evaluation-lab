@@ -122,6 +122,15 @@ A language model acts as judge. All go from 0 to 1.
 | Context precision | Are the useful chunks ranked first? | 0.75 |
 | Context recall | Does the context contain what the reference needs? | 0.75 |
 
+The two metrics of the context can also be measured without a model, by comparing
+the range of each chunk (its start and its length) with the range of the evidence:
+
+- **Precision** uses the formula of the judge, where a chunk is useful if it covers at
+  least half of the evidence.
+- **Recall** is the part of the evidence that the chunks cover. With several, the best one.
+
+Each evaluation keeps which of the two judged its context, so that they can be compared.
+
 **Verdict:** *pass* when all reach their threshold, *review* when the worst is at
 most 0.05 below, *fail* otherwise. There is no verdict if a metric is missing.
 
