@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import type { Configuration, EvaluatedAnswer, Evaluation } from '../api/lab'
+import { OperatorKeyProvider } from '../operator/OperatorKeyProvider'
 import { LabPage } from './LabPage'
 
 const CONFIGURATIONS: Configuration[] = [
@@ -50,9 +51,28 @@ const ANSWERS: EvaluatedAnswer[] = ['Which index?', 'Which lock?'].map(
   }),
 )
 
-/** Answers with the evaluations, or with an error if there are none. */
-function show(evaluations?: Evaluation[]) {
-  vi.stubGlobal('fetch', async (path: string) => {
+type Request = { path: string; method?: string; body?: string }
+
+/**
+ * Answers with the evaluations, or with an error if there are none. Returns what
+ * the operator requests.
+ */
+function show(evaluations?: Evaluation[], startStatus = 202) {
+  const requests: Request[] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    const { method, body } = init
+    if (method === 'POST') {
+      requests.push({ path, method, body: body as string })
+      return Response.json([], { status: startStatus })
+    }
+    if (path.endsWith('/operator')) return new Response(null, { status: 204 })
+    if (path.endsWith('/golden-set')) {
+      return Response.json({
+        version: 'v1',
+        question_count: 30,
+        llm_calls_per_question: 10,
+      })
+    }
     if (path.endsWith('/configurations')) return Response.json(CONFIGURATIONS)
     if (path.endsWith('/answers')) return Response.json(ANSWERS)
     return evaluations
@@ -64,9 +84,18 @@ function show(evaluations?: Evaluation[]) {
   })
   render(
     <QueryClientProvider client={client}>
-      <LabPage />
+      <OperatorKeyProvider>
+        <LabPage />
+      </OperatorKeyProvider>
     </QueryClientProvider>,
   )
+  return requests
+}
+
+async function enterKey() {
+  await userEvent.type(await screen.findByLabelText('Operator key'), 'the key')
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  await screen.findByRole('button', { name: 'Start evaluation' })
 }
 
 async function findRow(name: RegExp) {
@@ -174,4 +203,83 @@ it('offers to load the scores again after an error', async () => {
   )
   await userEvent.click(retry)
   expect(await screen.findByText('No evaluations yet')).toBeVisible()
+})
+
+it('says what an evaluation costs before starting it', async () => {
+  const requests = show([])
+  await enterKey()
+  const start = screen.getByRole('button', { name: 'Start evaluation' })
+  expect(start).toBeDisabled()
+
+  await userEvent.click(screen.getByLabelText(/simple-512-30/))
+  await userEvent.click(screen.getByLabelText(/simple-512-50/))
+  expect(
+    screen.getByText('About 600 calls to the language model.'),
+  ).toBeVisible()
+  await userEvent.type(screen.getByLabelText(/^Questions/), '3')
+  expect(
+    screen.getByText('About 60 calls to the language model.'),
+  ).toBeVisible()
+
+  await userEvent.click(start)
+  expect(requests[0]!.path).toMatch(/\/evaluations$/)
+  expect(JSON.parse(requests[0]!.body!)).toEqual({
+    configuration_ids: ['simple-512-30', 'simple-512-50'],
+    question_limit: 3,
+  })
+})
+
+it('does not accept more questions than there are', async () => {
+  show([])
+  await enterKey()
+  await userEvent.click(screen.getByLabelText(/simple-512-30/))
+  await userEvent.type(screen.getByLabelText(/^Questions/), '31')
+  expect(
+    screen.getByRole('button', { name: 'Start evaluation' }),
+  ).toBeDisabled()
+})
+
+it('explains why an evaluation did not start', async () => {
+  show([], 422)
+  await enterKey()
+  await userEvent.click(screen.getByLabelText(/simple-512-30/))
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Start evaluation' }),
+  )
+  expect(await screen.findByRole('alert')).toHaveTextContent('not indexed yet')
+})
+
+it('lets only the operator cancel and complete evaluations', async () => {
+  const requests = show([
+    buildEvaluation({
+      id: 9,
+      configuration_id: 'simple-512-30',
+      status: 'running',
+      verdict: null,
+    }),
+    buildEvaluation({
+      id: 8,
+      configuration_id: 'simple-512-50',
+      status: 'running',
+      in_background: false,
+      verdict: null,
+    }),
+    buildEvaluation({
+      id: 7,
+      status: 'cancelled',
+      cancel_requested: true,
+      verdict: null,
+    }),
+  ])
+  await screen.findByLabelText('Operator key')
+  expect(screen.queryByRole('button', { name: /^Cancel/ })).toBeNull()
+
+  await enterKey()
+  // The other one runs in a console.
+  await userEvent.click(screen.getByRole('button', { name: /^Cancel/ }))
+  await userEvent.click(screen.getByRole('button', { name: /^Complete/ }))
+  expect(requests.map(({ path }) => path)).toEqual([
+    '/api/v1/evaluations/9/cancel',
+    '/api/v1/evaluations/7/retry',
+  ])
 })

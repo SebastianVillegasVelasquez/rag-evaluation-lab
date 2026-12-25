@@ -4,9 +4,9 @@ Answers questions about technical documents, and **measures how well it does it*
 
 It compares eight ways of cutting the documents with the same questions.
 
-> **Work in progress.** The search, the page to ask questions and the laboratory
-> work. The answers have not been measured with a real model yet. The operation of the
-> index comes next: see [the specification](docs/spec.md).
+> **Work in progress.** The system is complete, but its answers have not been measured
+> with a real model yet. The presentation comes next: see
+> [the specification](docs/spec.md).
 
 ## How it works
 

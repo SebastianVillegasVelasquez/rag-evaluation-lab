@@ -1,0 +1,9 @@
+.evaluation-key {
+  margin-bottom: var(--space-3);
+}
+
+.evaluation-form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
