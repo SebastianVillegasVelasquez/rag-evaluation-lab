@@ -85,6 +85,16 @@ pnpm install
 pnpm dev
 ```
 
+### Update the index from the API
+
+`rag ingest` does it from the command line. The API does the same in the background:
+it keeps a queue of jobs that can be followed, cancelled and retried. They need the
+operator key, which is `RAG_OPERATOR_KEY` in `.env`.
+
+- Only new or modified documents are embedded.
+- A document that fails does not stop the rest, and the job says why it failed.
+- Two processes never change the index at the same time.
+
 ### Measure the answers
 
 `rag evaluate` only measures the search. This command also answers the 30 questions, and
