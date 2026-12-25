@@ -1,0 +1,114 @@
+.splitter {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  border-top: 1px solid var(--ink);
+}
+
+.splitter-controls {
+  padding: 28px 32px 0 0;
+  border-right: 1px solid var(--line);
+}
+
+.range {
+  display: block;
+  margin-bottom: 26px;
+}
+
+.range-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.range input {
+  width: 100%;
+  accent-color: var(--cobalt);
+}
+
+.splitter-count {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.splitter-total {
+  margin-bottom: 6px;
+  font: var(--text-heading);
+}
+
+.splitter-document {
+  padding: 22px 0 0 var(--space-5);
+}
+
+/* The height does not change with the number of fragments. */
+.splitter-text {
+  min-height: 336px;
+  margin-bottom: var(--space-3);
+  font: 430 24px/46px var(--serif);
+}
+
+.splitter-id {
+  position: absolute;
+  margin-top: -4px;
+  line-height: 1;
+}
+
+/* A stretch in one fragment has one colour. In two, half of the line each. */
+.splitter-text > span {
+  background:
+    linear-gradient(var(--piece-top), var(--piece-top)) 0 12px / 100% 13px
+      no-repeat,
+    linear-gradient(var(--piece-bottom), var(--piece-bottom)) 0 25px / 100% 13px
+      no-repeat;
+  background-size:
+    100% 13px,
+    100% 13px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.piece-0-0 {
+  --piece-top: var(--marker-yellow);
+  --piece-bottom: var(--marker-yellow);
+}
+
+.piece-0-1 {
+  --piece-top: var(--marker-green);
+  --piece-bottom: var(--marker-green);
+}
+
+.piece-0-2 {
+  --piece-top: var(--marker-pink);
+  --piece-bottom: var(--marker-pink);
+}
+
+.piece-1-0 {
+  --piece-bottom: var(--marker-yellow);
+}
+
+.piece-1-1 {
+  --piece-bottom: var(--marker-green);
+}
+
+.piece-1-2 {
+  --piece-bottom: var(--marker-pink);
+}
+
+@media (max-width: 900px) {
+  .splitter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .splitter-controls {
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .splitter-document {
+    padding: var(--space-4) 0 0;
+  }
+
+  .splitter-text {
+    font-size: 19px;
+  }
+}
