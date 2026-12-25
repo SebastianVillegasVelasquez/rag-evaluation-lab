@@ -1,0 +1,37 @@
+.key-form {
+  max-width: 440px;
+}
+
+.key-row {
+  display: flex;
+  gap: 12px;
+  margin-top: var(--space-2);
+}
+
+.key-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+}
+
+.key-row input:hover {
+  border-color: var(--ink);
+}
+
+.key-row input:focus-visible {
+  outline-offset: 0;
+}
+
+.key-row input[aria-invalid='true'] {
+  border-color: var(--fail);
+}
+
+.key-error {
+  margin-top: var(--space-2);
+  color: var(--fail);
+}
