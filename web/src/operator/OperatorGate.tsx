@@ -1,3 +1,4 @@
+import '../components/field.css'
 import './OperatorGate.css'
 
 import { type ReactNode, type SubmitEvent, useRef, useState } from 'react'
@@ -59,7 +60,7 @@ function KeyForm() {
         <label className="label" htmlFor="operator-key">
           Operator key
         </label>
-        <div className="key-row">
+        <div className="field-row">
           <input
             ref={input}
             id="operator-key"
@@ -73,7 +74,11 @@ function KeyForm() {
           </Button>
         </div>
         {error && (
-          <p id="operator-key-error" className="key-error caption" role="alert">
+          <p
+            id="operator-key-error"
+            className="field-error caption"
+            role="alert"
+          >
             {error}
           </p>
         )}

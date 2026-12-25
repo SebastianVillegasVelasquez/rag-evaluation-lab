@@ -1,3 +1,4 @@
+import '../components/field.css'
 import './IngestionForm.css'
 
 import { type SubmitEvent, useState } from 'react'
@@ -11,6 +12,8 @@ import {
 } from '../api/operation'
 import { ApiError } from '../api/request'
 import { Button } from '../components/Button'
+import { Checkbox } from '../components/Checkbox'
+import { ConfigurationPicker } from '../components/ConfigurationPicker'
 
 export function IngestionForm() {
   const configurations = useConfigurations()
@@ -33,14 +36,6 @@ export function IngestionForm() {
   const selectedIds = chosenIds ?? production.map(({ id }) => id)
   const isBusy = start.isPending || jobs.data?.some(isActive)
 
-  function toggle(id: string) {
-    setChosenIds(
-      selectedIds.includes(id)
-        ? selectedIds.filter((selectedId) => selectedId !== id)
-        : [...selectedIds, id],
-    )
-  }
-
   function submit(event: SubmitEvent) {
     event.preventDefault()
     start.mutate(
@@ -59,28 +54,14 @@ export function IngestionForm() {
       {folder.data.unsupported.length > 0 && (
         <p>Not supported: {folder.data.unsupported.join(', ')}.</p>
       )}
-      <fieldset>
-        <legend className="label">Configurations</legend>
-        {configurations.data.map(({ id, is_production }) => (
-          <label key={id}>
-            <input
-              type="checkbox"
-              checked={selectedIds.includes(id)}
-              onChange={() => toggle(id)}
-            />
-            <span className="code">{id}</span>
-            {is_production && <span className="caption">production</span>}
-          </label>
-        ))}
-      </fieldset>
-      <label>
-        <input
-          type="checkbox"
-          checked={deleteMissing}
-          onChange={(event) => setDeleteMissing(event.target.checked)}
-        />
+      <ConfigurationPicker
+        configurations={configurations.data}
+        selectedIds={selectedIds}
+        onChange={setChosenIds}
+      />
+      <Checkbox isChecked={deleteMissing} onChange={setDeleteMissing}>
         Remove from the index the documents that left the folder
-      </label>
+      </Checkbox>
       <Button
         primary
         type="submit"
@@ -89,7 +70,7 @@ export function IngestionForm() {
         {isBusy ? 'A job is running' : 'Start ingestion'}
       </Button>
       {start.isError && (
-        <p className="ingestion-error caption" role="alert">
+        <p className="field-error caption" role="alert">
           {start.error instanceof ApiError && start.error.status === 409
             ? 'Another ingestion has not finished yet.'
             : 'The ingestion did not start. Try again.'}

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { useOperatorKey } from '../operator/operatorKey'
-import { ApiError, request } from './request'
+import { useOperatorRequest } from '../operator/useOperatorRequest'
 import type { components } from './schema'
 
 type Schemas = components['schemas']
@@ -14,19 +13,6 @@ const REFRESH_WHILE_ACTIVE_MS = 2000
 
 export function isActive({ status }: Job): boolean {
   return status === 'queued' || status === 'running'
-}
-
-/** Calls the API as the operator, whose key is asked again if it is rejected. */
-function useOperatorRequest(): typeof request {
-  const { key, setKey } = useOperatorKey()
-  return async (path, options) => {
-    try {
-      return await request(path, { ...options, operatorKey: key })
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) setKey(undefined)
-      throw error
-    }
-  }
 }
 
 export function useFolder() {
@@ -79,7 +65,7 @@ export function useJobAction(job: Job, action: 'cancel' | 'retry') {
   })
 }
 
-function useRefreshJobs() {
+export function useRefreshJobs() {
   const client = useQueryClient()
   return () => client.invalidateQueries({ queryKey: ['jobs'] })
 }
