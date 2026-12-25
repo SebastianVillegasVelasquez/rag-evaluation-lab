@@ -9,6 +9,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Documents of the operator
+.drafts/
+corpus/postgresql/uploads/
+
 # Web
 node_modules/
 dist/

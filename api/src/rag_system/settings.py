@@ -40,3 +40,5 @@ class ApiSettings(AnswerSettings):
     allowed_origin: str = "http://localhost:5173"
     # Protects what changes the index. Without a key, nobody can do it.
     operator_key: SecretStr = SecretStr("")
+    # The documents that the operator tries before indexing them.
+    drafts_dir: Path = ROOT / ".drafts"
