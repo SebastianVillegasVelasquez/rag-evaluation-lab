@@ -121,7 +121,7 @@ document and a question go through it:
 | `api.py` | The HTTP API |
 | `golden_set.py` | Reads the questions and locates their evidence |
 | `metrics.py` | Computes hit@k and MRR |
-| `evaluation.py` | Runs every question through the search and the reranker |
+| `retrieval_evaluation.py` | Runs every question through the search and the reranker |
 | `cli.py` | The `rag` command |
 
 The page to ask questions is in [`web/src/ask`](web/src/ask):

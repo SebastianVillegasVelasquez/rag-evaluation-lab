@@ -8,13 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from rag_system.chunking import CONFIGURATIONS, PRODUCTION
 from rag_system.database import create_tables
 from rag_system.documents import load_documents
-from rag_system.evaluation import QuestionResult, evaluate_retrieval
 from rag_system.golden_set import GoldenSetError, load_golden_set
 from rag_system.ingestion import ingest_documents
 from rag_system.metrics import hit_at_k, mean_reciprocal_rank
 from rag_system.models import Embedder
 from rag_system.repository import ChunkRepository
 from rag_system.retrieval import build_retriever
+from rag_system.retrieval_evaluation import QuestionResult, evaluate_retrieval
 from rag_system.settings import Settings
 
 
