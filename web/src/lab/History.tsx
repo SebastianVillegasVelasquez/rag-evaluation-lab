@@ -1,7 +1,8 @@
 import './History.css'
 
 import type { Evaluation } from '../api/lab'
-import { formatDate, formatScore, METRIC_NAMES } from './format'
+import { formatDate } from '../format'
+import { formatScore, METRIC_NAMES } from './format'
 import { TrendChart } from './TrendChart'
 
 /** How each metric of a configuration changed, from the oldest evaluation. */

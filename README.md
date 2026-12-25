@@ -88,8 +88,8 @@ pnpm dev
 ### Update the index from the API
 
 `rag ingest` does it from the command line. The API does the same in the background:
-it keeps a queue of jobs that can be followed, cancelled and retried. They need the
-operator key, which is `RAG_OPERATOR_KEY` in `.env`.
+it keeps a queue of jobs that can be followed, cancelled and retried in the Ingest page.
+It asks for the operator key, which is `RAG_OPERATOR_KEY` in `.env`.
 
 - Only new or modified documents are embedded.
 - A document that fails does not stop the rest, and the job says why it failed.
