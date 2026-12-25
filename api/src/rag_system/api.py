@@ -18,7 +18,7 @@ from rag_system.events import AnswerEvent
 from rag_system.index_health import IndexCheckJobHandler, IndexHealthStore
 from rag_system.ingestion_job import IngestionJobHandler
 from rag_system.job_documents import JobDocumentStore
-from rag_system.job_runner import JobRunner
+from rag_system.job_runner import JobQueue, JobRunner
 from rag_system.job_store import JobStore
 from rag_system.lab import router as lab_router
 from rag_system.operation import router as operation_router
@@ -100,7 +100,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         "document": ingestion,
         "index_check": index_check,
     }
-    runner = JobRunner(engine, app.state.jobs, lambda job: handlers[job.kind].run(job))
+    queue = JobQueue(app.state.jobs, lambda job: handlers[job.kind].run(job))
+    runner = JobRunner(engine, [queue])
     runner.start()
     yield
     await runner.stop()

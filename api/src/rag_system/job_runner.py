@@ -1,14 +1,46 @@
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from rag_system.job_store import Job, JobError, JobStatus, JobStore
+from rag_system.job_store import JobError
 from rag_system.locks import INDEX_LOCK, RUNNER_LOCK, hold_lock
 
 logger = logging.getLogger(__name__)
+
+
+class RunnableJob(Protocol):
+    id: int
+    created_at: datetime
+    cancel_requested: bool
+
+
+class RunnableJobStore[J: RunnableJob](Protocol):
+    async def next_queued(self) -> J | None: ...
+    async def get(self, job_id: int) -> J | None: ...
+    async def start(self, job_id: int) -> bool: ...
+    async def finish(
+        self,
+        job_id: int,
+        status: str,
+        error_code: str | None = None,
+        error_message: str | None = None,
+    ) -> None: ...
+    async def fail_interrupted(self) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class JobQueue[J: RunnableJob]:
+    """Where some jobs wait, and what to do with each one."""
+
+    store: RunnableJobStore[J]
+    # Returns the status that the job ends with.
+    run: Callable[[J], Awaitable[str]]
 
 
 class JobRunner:
@@ -20,13 +52,11 @@ class JobRunner:
     def __init__(
         self,
         engine: AsyncEngine,
-        jobs: JobStore,
-        run_job: Callable[[Job], Awaitable[JobStatus]],
+        queues: Sequence[JobQueue],
         poll_seconds: float = 2,
     ) -> None:
         self._engine = engine
-        self._jobs = jobs
-        self._run_job = run_job
+        self._queues = queues
         self._poll_seconds = poll_seconds
         self._task: asyncio.Task[None] | None = None
 
@@ -51,7 +81,8 @@ class JobRunner:
         async with hold_lock(self._engine, RUNNER_LOCK) as lock:
             if lock is None:
                 return
-            await self._jobs.fail_interrupted()
+            for queue in self._queues:
+                await queue.store.fail_interrupted()
             while True:
                 # It raises if the connection, and with it the lock, was lost.
                 await lock.scalar(select(1))
@@ -60,39 +91,47 @@ class JobRunner:
 
     async def _run_next(self) -> bool:
         """Returns False if there was nothing to do, or the index was busy."""
-        job = await self._jobs.next_queued()
-        if job is None:
+        waiting = [
+            (job, queue)
+            for queue in self._queues
+            if (job := await queue.store.next_queued())
+        ]
+        if not waiting:
             return False
+        job, queue = min(waiting, key=lambda item: item[0].created_at)
         async with hold_lock(self._engine, INDEX_LOCK) as lock:
             if lock is None:
                 return False
-            await self._supervise(job)
+            await self._supervise(job, queue)
         return True
 
-    async def _supervise(self, job: Job) -> None:
+    async def _supervise(self, job: RunnableJob, queue: JobQueue) -> None:
         """Runs a job until it ends or the operator cancels it."""
-        if not await self._jobs.start(job.id):
+        if not await queue.store.start(job.id):
             return
-        task = asyncio.ensure_future(self._run_job(job))
+        task = asyncio.ensure_future(queue.run(job))
         try:
             while not task.done():
                 await asyncio.wait({task}, timeout=self._poll_seconds)
-                current = await self._jobs.get(job.id)
+                current = await queue.store.get(job.id)
                 if current is None or current.cancel_requested:
                     break
         finally:
             # It does nothing if the job has already ended.
             task.cancel()
             await asyncio.wait({task})
-        await self._save_result(job, task)
+        await save_result(job, queue, task)
 
-    async def _save_result(self, job: Job, task: asyncio.Future[JobStatus]) -> None:
-        if task.cancelled():
-            await self._jobs.finish(job.id, "cancelled")
-        elif error := task.exception():
-            logger.error("Job %s failed", job.id, exc_info=error)
-            code = error.code if isinstance(error, JobError) else "internal"
-            message = f"{type(error).__name__}: {error}"[:2000]
-            await self._jobs.finish(job.id, "failed", code, message)
-        else:
-            await self._jobs.finish(job.id, task.result())
+
+async def save_result(
+    job: RunnableJob, queue: JobQueue, task: asyncio.Future[str]
+) -> None:
+    if task.cancelled():
+        await queue.store.finish(job.id, "cancelled")
+    elif error := task.exception():
+        logger.error("Job %s failed", job.id, exc_info=error)
+        code = error.code if isinstance(error, JobError) else "internal"
+        message = f"{type(error).__name__}: {error}"[:2000]
+        await queue.store.finish(job.id, "failed", code, message)
+    else:
+        await queue.store.finish(job.id, task.result())
