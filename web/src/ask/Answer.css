@@ -1,0 +1,39 @@
+.answer {
+  margin-top: var(--space-3);
+  font: var(--text-answer);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.answer-cited {
+  padding: 0 var(--space-1);
+  background: linear-gradient(var(--marker), var(--marker)) 0 60% / 100% 82%
+    no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: inherit;
+}
+
+.answer-citation {
+  margin-left: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--cobalt);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.answer-citation:hover {
+  color: var(--cobalt-deep);
+}
+
+.answer-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  background: var(--ink);
+  vertical-align: middle;
+}

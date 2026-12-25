@@ -1,0 +1,12 @@
+.header {
+  display: flex;
+  align-items: center;
+  height: 68px;
+}
+
+.header-name {
+  color: var(--ink);
+  font: 700 20px/28px var(--serif);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}

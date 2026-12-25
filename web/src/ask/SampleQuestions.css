@@ -1,0 +1,25 @@
+.samples {
+  max-width: 820px;
+  margin-top: var(--space-2);
+}
+
+.samples li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.samples button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cobalt);
+  font: var(--text-passage);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.samples button:hover {
+  color: var(--cobalt-deep);
+}

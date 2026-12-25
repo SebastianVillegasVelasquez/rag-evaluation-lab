@@ -1,0 +1,53 @@
+/* The values of the design. Everything else refers to them by name. */
+:root {
+  --ground: #f6f9fc;
+  --sheet: #ffffff;
+  --ink: #0b1b36;
+  --ink-muted: #4a5a75;
+  --line: #cfd8e4;
+  --line-strong: #76869f;
+
+  /* Only for actions, links and focus. */
+  --cobalt: #0b45c4;
+  --cobalt-deep: #08328f;
+  --on-cobalt: #ffffff;
+
+  --fail: #b3202a;
+
+  /* Only to identify fragments. The text on them is always ink. */
+  --marker-yellow: #ffe45c;
+  --marker-green: #9fe8b4;
+  --marker-pink: #ffb0cf;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 72px;
+  --radius: 3px;
+
+  --serif: 'Besley Variable', Georgia, serif;
+  --sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+
+  --text-title: 560 44px/50px var(--serif);
+  --text-heading: 600 24px/31px var(--serif);
+  --text-answer: 450 27px/44px var(--serif);
+  --text-question: 430 20px/30px var(--serif);
+  --text-passage: 430 17px/27px var(--serif);
+  --text-body: 400 17px/26px var(--sans);
+  --text-label: 600 15px/20px var(--sans);
+  --text-caption: 400 14px/20px var(--sans);
+  --text-code: 500 14px/20px var(--mono);
+  --text-tag: 600 13px/16px var(--mono);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --space-6: 20px;
+    --text-title: 560 32px/38px var(--serif);
+    --text-heading: 600 21px/28px var(--serif);
+    --text-answer: 450 21px/35px var(--serif);
+  }
+}

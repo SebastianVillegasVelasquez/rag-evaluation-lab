@@ -1,0 +1,32 @@
+.ask-heading {
+  padding: 40px 0 36px;
+}
+
+.ask-heading p {
+  margin-top: var(--space-2);
+}
+
+.ask-result {
+  padding-top: 26px;
+  border-top: 1px solid var(--ink);
+}
+
+.ask-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 36px var(--space-6);
+}
+
+.fragments-note {
+  margin-top: 14px;
+}
+
+@media (max-width: 700px) {
+  .ask-heading {
+    padding: 28px 0 26px;
+  }
+
+  .ask-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

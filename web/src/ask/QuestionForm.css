@@ -1,0 +1,57 @@
+.question-form {
+  margin-bottom: 44px;
+}
+
+.question-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: var(--space-2);
+}
+
+.question-row textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  font: var(--text-question);
+  field-sizing: content;
+  min-height: 82px;
+  resize: none;
+}
+
+.question-row textarea:hover:enabled {
+  border-color: var(--ink);
+}
+
+.question-row textarea:focus-visible {
+  outline-offset: 0;
+}
+
+.question-row textarea[aria-invalid='true'] {
+  border-color: var(--fail);
+}
+
+.question-row textarea:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.question-error {
+  margin-top: var(--space-2);
+  color: var(--fail);
+}
+
+@media (max-width: 700px) {
+  .question-form {
+    margin-bottom: 30px;
+  }
+
+  .question-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

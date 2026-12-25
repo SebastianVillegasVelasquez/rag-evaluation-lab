@@ -1,0 +1,42 @@
+.fragment {
+  margin-top: 14px;
+  background: var(--sheet);
+}
+
+.fragment-header {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 7px 14px;
+  background: var(--marker);
+}
+
+.fragment-header a {
+  color: var(--ink);
+}
+
+.fragment-score {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.fragment-text {
+  padding: 12px 14px 14px;
+  font: var(--text-passage);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.fragment-unused {
+  outline: 1.5px dashed var(--line-strong);
+  outline-offset: -1.5px;
+  background: transparent;
+}
+
+.fragment-unused .fragment-header {
+  background: linear-gradient(90deg, var(--marker) 42px, transparent 42px);
+}
+
+.fragment-selected {
+  box-shadow: 0 0 0 2px var(--ink);
+}

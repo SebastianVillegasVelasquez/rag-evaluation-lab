@@ -1,0 +1,42 @@
+.no-answer {
+  margin-top: var(--space-3);
+  font: var(--text-answer);
+}
+
+.no-answer-reason {
+  max-width: 600px;
+  margin-top: 12px;
+}
+
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.failure h2 {
+  margin-bottom: var(--space-1);
+  color: var(--fail);
+}
+
+/* It has the shape of the text that is coming. */
+.placeholder span {
+  display: block;
+  width: 92%;
+  height: 18px;
+  margin: var(--space-3) 0;
+  background: var(--line);
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+
+.placeholder span:last-child {
+  width: 60%;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
