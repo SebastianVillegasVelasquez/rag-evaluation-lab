@@ -50,7 +50,7 @@ function KeyForm() {
   return (
     <>
       <PageHeading title="Only for the operator">
-        This page changes the documents that the answers come from.
+        This page shows or changes how the system works.
       </PageHeading>
       <form
         className="key-form"
