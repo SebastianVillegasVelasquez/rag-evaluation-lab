@@ -232,7 +232,8 @@ Each step ends with something that works and can be shown.
 1. **Retrieval:** corpus, ingestion of one configuration, search and reranking from
    the command line. Done when Hit@k and MRR are printed for the golden set.
 2. **Ask:** API and page with streamed answer and citations.
-3. **Lab:** all the configurations, answer metrics, verdict and history.
+3. **Lab:** all the configurations, answer metrics, verdict and history. The
+   evaluations are started from the command line until step 4.
 4. **Operation:** jobs, single document, index health and overview.
 5. **Presentation:** landing with real results, README, decisions and video.
 

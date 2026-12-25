@@ -4,8 +4,9 @@ Answers questions about technical documents, and **measures how well it does it*
 
 It compares eight ways of cutting the documents with the same questions.
 
-> **Work in progress.** The search, its measurement and the page to ask questions
-> work. The laboratory comes next: see [the specification](docs/spec.md).
+> **Work in progress.** The search, the page to ask questions and the laboratory
+> work. The answers have not been measured with a real model yet. The operation of the
+> index comes next: see [the specification](docs/spec.md).
 
 ## How it works
 
@@ -84,6 +85,22 @@ pnpm install
 pnpm dev
 ```
 
+### Measure the answers
+
+`rag evaluate` only measures the search. This command also answers the 30 questions, and
+the same language model judges the answers with [RAGAS](https://docs.ragas.io):
+
+```sh
+cd api
+uv run rag evaluate-answers --limit 3    # a quick try
+uv run rag evaluate-answers              # about 300 calls to the model
+```
+
+It uses the key of the previous section, and a model that accepts `reasoning_effort`.
+Every answer is stored when it is scored. If the quota runs out, repeat the command with
+`--resume` and the number of the evaluation. The results are at
+<http://localhost:5173/lab>.
+
 ### Tests
 
 ```sh
@@ -122,6 +139,11 @@ document and a question go through it:
 | `golden_set.py` | Reads the questions and locates their evidence |
 | `metrics.py` | Computes hit@k and MRR |
 | `retrieval_evaluation.py` | Runs every question through the search and the reranker |
+| `answer_evaluation.py` | Answers every question and has the answer judged |
+| `judge.py` | Scores an answer with RAGAS |
+| `verdict.py` | Compares the scores with their thresholds |
+| `evaluation_store.py` | Stores the evaluations |
+| `lab.py` | The part of the API that shows the evaluations |
 | `cli.py` | The `rag` command |
 
 The page to ask questions is in [`web/src/ask`](web/src/ask):
@@ -132,6 +154,16 @@ The page to ask questions is in [`web/src/ask`](web/src/ask):
 | `useConversation.ts` | Sends a question and receives its answer |
 | `conversation.ts` | Decides how each event changes what is shown |
 | `citations.ts` | Finds which sentences cite a fragment |
+
+The laboratory is in [`web/src/lab`](web/src/lab):
+
+| Module | What it does |
+|---|---|
+| `LabPage.tsx` | Puts the parts of the page together |
+| `evaluations.ts` | Decides which evaluations are shown and compared |
+| `ConfigurationTable.tsx` | Compares the configurations with the thresholds |
+| `History.tsx` | Draws how the scores changed |
+| `WorstAnswers.tsx` | Shows the worst answers with their context |
 
 The web generates its types from [the contract of the API](api/openapi.json). After
 changing the API, run `uv run python -m rag_system.export_openapi` in `api` and
